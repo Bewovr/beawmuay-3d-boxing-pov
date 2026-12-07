@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BEAWMUAY 3D VR COUNTER POV — เกมแก้ทางมวย 3 มิติ</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;800;900&family=Noto+Sans+Thai:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background: #070b14; color: #f8fafc;
+      font-family: 'Noto Sans Thai', 'Inter', system-ui, sans-serif;
+    }
+    .glass-panel {
+      background: rgba(9, 14, 28, 0.76);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+    }
+    .icon-btn {
+      position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      border-radius: 9999px; background: rgba(10, 16, 32, 0.82); backdrop-filter: blur(10px);
+      border: 2px solid rgba(148, 163, 184, 0.36);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      transition: transform 0.08s ease, box-shadow 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+      cursor: pointer; touch-action: manipulation;
+    }
+    .icon-btn:hover { transform: translateY(-2px) scale(1.06); border-color: rgba(255, 255, 255, 0.75); }
+    .icon-btn:active, .icon-btn.pressed { transform: translateY(2px) scale(0.92); }
+    .icon-evade { border-color: rgba(34, 211, 238, 0.58); }
+    .icon-punch { border-color: rgba(251, 146, 60, 0.54); }
+    .hint-pulse-evade {
+      border-color: #22d3ee !important; background: rgba(8, 51, 68, 0.92) !important;
+      box-shadow: 0 0 0 4px rgba(34, 211, 238, 0.30), 0 0 28px rgba(34, 211, 238, 0.88) !important;
+      animation: iconPulse 0.78s infinite ease-in-out;
+    }
+    .hint-pulse-punch {
+      border-color: #fbbf24 !important; background: rgba(69, 26, 3, 0.92) !important;
+      box-shadow: 0 0 0 4px rgba(251, 191, 36, 0.30), 0 0 28px rgba(251, 191, 36, 0.90) !important;
+      animation: iconPulse 0.78s infinite ease-in-out;
+    }
+    @keyframes iconPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+    .key-pill {
+      position: absolute; top: -5px; right: -4px; min-width: 20px; height: 20px; padding: 0 4px;
+      border-radius: 6px; background: #0f172a; border: 1px solid rgba(148, 163, 184, 0.5);
+      color: #e2e8f0; font-family: 'Inter', sans-serif; font-size: 10px; font-weight: 800;
+      display: flex; align-items: center; justify-content: center; pointer-events: none;
+    }
+    .custom-scroll::-webkit-scrollbar { width: 6px; }
+    .custom-scroll::-webkit-scrollbar-track { background: #0f172a; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+  </style>
+</head>
+<body class="w-full h-full flex flex-col bg-[#070b14] overflow-hidden">
+
+  <header class="h-12 shrink-0 px-3 sm:px-5 flex items-center justify-between bg-[#090e1c]/95 border-b border-slate-800/80 z-30">
+    <div class="flex items-center gap-2.5">
+      <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-rose-500 via-orange-500 to-amber-500 flex items-center justify-center shadow-lg shadow-rose-500/30">
+        <svg class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="currentColor"><path d="M18 6h-2c0-2.21-1.79-4-4-4S8 3.79 8 6H6C4.34 6 3 7.34 3 9v5c0 3.31 2.69 6 6 6h6c3.31 0 6-2.69 6-6V9c0-1.66-1.34-3-3-3z"/></svg>
+      </div>
+      <div>
+        <h1 class="text-xs sm:text-sm font-black tracking-tight text-white leading-none">
+          BEAWMUAY <span class="text-cyan-400">3D VR COUNTER POV</span>
+        </h1>
+        <p class="text-[10px] text-slate-400 hidden sm:block leading-tight mt-0.5">ยิมมวย 3 มิติสมจริง • กล้องมุด U-Shape & สลิป • ความรู้มวยจาก NotebookLM</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-1.5 sm:gap-2">
+      <button id="btnToggleHint" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-amber-300 transition">💡 คำใบ้: เปิด</button>
+      <button id="btnCodex" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800/90 hover:bg-slate-700 border border-slate-600/70 text-slate-100 transition">📖 คู่มือ (10 ท่า)</button>
+      <button id="btnSound" type="button" class="w-8 h-7 rounded-lg text-xs font-bold bg-slate-800/90 hover:bg-slate-700 border border-slate-600/70 text-slate-200 transition flex items-center justify-center" title="เปิด/ปิดเสียง">🔊</button>
+      <button id="btnMenu" type="button" class="hidden px-2.5 py-1 rounded-lg text-[11px] font-bold bg-rose-500/20 hover:bg-rose-500/35 border border-rose-500/40 text-rose-200 transition">เมนู</button>
+    </div>
+  </header>
+
+  <main id="arenaWrap" class="relative flex-1 w-full overflow-hidden bg-[#090d16]">
+    <canvas id="glCanvas" class="block w-full h-full"></canvas>
+    <canvas id="fxCanvas" class="absolute inset-0 block w-full h-full pointer-events-none z-10"></canvas>
+
+    <div id="hudOverlay" class="hidden pointer-events-none absolute inset-x-0 top-2.5 px-3 sm:px-5 flex flex-col gap-2 z-20">
+      <div class="flex items-start justify-between gap-2">
+        <div class="glass-panel rounded-xl px-2.5 py-1.5 w-36 sm:w-52">
+          <div class="flex items-center justify-between text-[10px] sm:text-xs font-bold mb-1">
+            <span class="text-rose-400">YOU (RED POV)</span>
+            <span id="playerHpText" class="text-slate-200 font-mono">100</span>
+          </div>
+          <div class="h-2 rounded-full bg-slate-900 overflow-hidden border border-slate-700/70">
+            <div id="playerHpBar" class="h-full bg-gradient-to-r from-rose-600 to-rose-400 transition-all duration-200" style="width:100%"></div>
+          </div>
+          <div class="flex items-center justify-between mt-1 text-[10px] text-slate-300">
+            <span id="modeBadge" class="px-1.5 py-0.5 rounded bg-slate-800/90 text-cyan-300 font-bold">ฝึกซ้อม</span>
+            <span id="rtBadge" class="font-mono text-emerald-300 font-bold">RT: -- ms</span>
+          </div>
+        </div>
+
+        <div class="flex flex-col items-center max-w-[44%] sm:max-w-md">
+          <div class="glass-panel rounded-2xl px-3 sm:px-5 py-1.5 text-center shadow-2xl border-cyan-400/35">
+            <div class="flex items-center justify-center gap-1.5">
+              <span id="situationIcon" class="text-sm sm:text-base">🥊</span>
+              <span id="situationTitle" class="text-xs sm:text-base font-black tracking-tight text-white">เตรียมพร้อม...</span>
+            </div>
+            <div id="situationSub" class="text-[10px] sm:text-xs font-semibold text-amber-300 mt-0.5">อ่านการ์ดคู่ต่อสู้แล้วคลิกไอคอนแก้ทาง</div>
+          </div>
+          <div class="w-40 sm:w-64 h-1.5 mt-1.5 rounded-full bg-slate-900/90 overflow-hidden border border-slate-700/80">
+            <div id="timerBar" class="h-full bg-amber-400 transition-none" style="width:100%"></div>
+          </div>
+        </div>
+
+        <div class="glass-panel rounded-xl px-2.5 py-1.5 w-36 sm:w-52">
+          <div class="flex items-center justify-between text-[10px] sm:text-xs font-bold mb-1">
+            <span id="oppHpText" class="text-slate-200 font-mono">100</span>
+            <span class="text-sky-400">VR BLUE PRO</span>
+          </div>
+          <div class="h-2 rounded-full bg-slate-900 overflow-hidden border border-slate-700/70">
+            <div id="oppHpBar" class="h-full bg-gradient-to-l from-sky-500 to-cyan-300 transition-all duration-200 ml-auto" style="width:100%"></div>
+          </div>
+          <div class="flex items-center justify-between mt-1 text-[10px] text-slate-300">
+            <span id="streakText" class="text-amber-300 font-black">🔥 x0</span>
+            <span id="scoreText" class="font-mono text-white font-bold">0 PTS</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="coachToast" class="mx-auto max-w-xl glass-panel rounded-xl px-3.5 py-1.5 text-center opacity-0 transition-opacity duration-200">
+        <div id="coachTitle" class="text-[11px] sm:text-xs font-extrabold text-emerald-400"></div>
+        <div id="coachDesc" class="text-[10px] sm:text-[11px] text-slate-200 leading-snug"></div>
+      </div>
+    </div>
+
+    <div id="onScreenControls" class="hidden absolute inset-x-0 bottom-3 sm:bottom-5 px-3 sm:px-6 flex items-end justify-between pointer-events-none z-20">
+      <div class="pointer-events-auto flex flex-col items-center gap-1.5">
+        <span class="px-2.5 py-0.5 rounded-full bg-slate-950/80 border border-cyan-500/40 text-[10px] font-extrabold text-cyan-300 tracking-wide">หลบหลีก (EVADE)</span>
+        <div class="flex items-end gap-2 sm:gap-2.5">
+          <button data-action="slip_left" type="button" class="icon-btn icon-evade w-14 h-14 sm:w-[66px] sm:h-[66px]" title="สลิปซ้ายหลบหมัดตรงขวา (A)">
+            <span class="key-pill">A</span>
+            <svg class="w-6 h-6 sm:w-7 sm:h-7 text-cyan-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 15c-2.5-5-6.5-7-11-5"/><polyline points="11 6 7 10 11 14"/><circle cx="17" cy="17" r="2.2" fill="currentColor"/></svg>
+            <span class="text-[9px] sm:text-[10px] font-black text-cyan-100 leading-none mt-0.5">สลิปซ้าย</span>
+          </button>
+
+          <button data-action="roll" type="button" class="icon-btn icon-evade w-16 h-16 sm:w-[74px] sm:h-[74px] -translate-y-1" title="มุด U-Shape ลอดใต้ฮุก (S)">
+            <span class="key-pill">S</span>
+            <svg class="w-7 h-7 sm:w-8 sm:h-8 text-sky-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8c0 8.5 16 8.5 16 0"/><polyline points="16 11 20 7 23 11"/><path d="M12 15v5" stroke-dasharray="2 2"/></svg>
+            <span class="text-[10px] sm:text-[11px] font-black text-sky-100 leading-none mt-0.5">มุด Roll</span>
+          </button>
+
+          <button data-action="slip_right" type="button" class="icon-btn icon-evade w-14 h-14 sm:w-[66px] sm:h-[66px]" title="สลิปขวาหลบแย็บซ้าย (D)">
+            <span class="key-pill">D</span>
+            <svg class="w-6 h-6 sm:w-7 sm:h-7 text-cyan-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15c2.5-5 6.5-7 11-5"/><polyline points="13 6 17 10 13 14"/><circle cx="7" cy="17" r="2.2" fill="currentColor"/></svg>
+            <span class="text-[9px] sm:text-[10px] font-black text-cyan-100 leading-none mt-0.5">สลิปขวา</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="pointer-events-auto flex flex-col items-center gap-1.5">
+        <span class="px-2.5 py-0.5 rounded-full bg-slate-950/80 border border-amber-500/40 text-[10px] font-extrabold text-amber-300 tracking-wide">ออกหมัดแก้ทาง (COUNTER)</span>
+        <div class="grid grid-cols-3 gap-2 sm:gap-2.5">
+          <button data-action="jab" type="button" class="icon-btn icon-punch w-14 h-14 sm:w-[64px] sm:h-[64px]" title="แย็บซ้าย (Q)">
+            <span class="key-pill">Q</span>
+            <svg class="w-6 h-6 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="12" x2="19" y2="12"/><polyline points="14 7 19 12 14 17"/></svg>
+            <span class="text-[9px] sm:text-[10px] font-black text-amber-100 leading-none mt-0.5">แย็บ</span>
+          </button>
+          <button data-action="cross" type="button" class="icon-btn icon-punch w-14 h-14 sm:w-[64px] sm:h-[64px]" title="หมัดตรงขวา (W)">
+            <span class="key-pill">W</span>
+            <svg class="w-6 h-6 text-orange-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h15"/><polyline points="13 6 20 12 13 18"/><circle cx="6" cy="12" r="2" fill="currentColor"/></svg>
+            <span class="text-[9px] sm:text-[10px] font-black text-orange-100 leading-none mt-0.5">ตรงขวา</span>
+          </button>
+          <button data-action="overhand" type="button" class="icon-btn icon-punch w-14 h-14 sm:w-[64px] sm:h-[64px]" title="โอเวอร์แฮนด์ขวา (E)">
+            <span class="key-pill">E</span>
+            <svg class="w-6 h-6 text-rose-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17C6 7 14 5 19 11"/><polyline points="19 6 19 11 14 11"/></svg>
+            <span class="text-[9px] sm:text-[10px] font-black text-rose-100 leading-none mt-0.5">โอเวอร์ฯ</span>
+          </button>
+          <button data-action="body_hook" type="button" class="icon-btn icon-punch w-14 h-14 sm:w-[64px] sm:h-[64px]" title="ฮุกลำตัว / ตับ (Z)">
+            <span class="key-pill">Z</span>
+            <svg class="w-6 h-6 text-emerald-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7c0 8 4 11 13 10"/><polyline points="14 13 19 17 14 20"/></svg>
+            <span class="text-[9px] sm:text-[10px] font-black text-emerald-100 leading-none mt-0.5">ฮุกตัว</span>
+          </button>
+          <button data-action="uppercut" type="button" class="icon-btn icon-punch w-14 h-14 sm:w-[64px] sm:h-[64px]" title="อัปเปอร์คัต (X)">
+            <span class="key-pill">X</span>
+            <svg class="w-6 h-6 text-yellow-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V5"/><polyline points="7 10 12 5 17 10"/></svg>
+            <span class="text-[9px] sm:text-[10px] font-black text-yellow-100 leading-none mt-0.5">อัปเปอร์ฯ</span>
+          </button>
+          <button data-action="left_hook" type="button" class="icon-btn icon-punch w-14 h-14 sm:w-[64px] sm:h-[64px]" title="เช็กฮุกซ้าย (C)">
+            <span class="key-pill">C</span>
+            <svg class="w-6 h-6 text-fuchsia-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 18c0-7 4-11 13-10"/><polyline points="14 4 19 8 14 12"/></svg>
+            <span class="text-[9px] sm:text-[10px] font-black text-fuchsia-100 leading-none mt-0.5">เช็กฮุก</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div id="titleOverlay" class="absolute inset-0 z-20 flex flex-col justify-between p-4 sm:p-6 pointer-events-none">
+      <div class="mx-auto mt-1 text-center">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-950/75 border border-cyan-400/40 text-cyan-300 text-[11px] font-bold shadow-lg">
+          <span>🥊</span><span>3D VR BOXING GYM • 10 ท่าแก้ทางจาก NotebookLM</span>
+        </div>
+        <h2 class="text-2xl sm:text-4xl font-black tracking-tight text-white drop-shadow-[0_4px_16px_rgba(0,0,0,0.9)] mt-1">
+          COUNTER RING <span class="text-amber-400">3D POV</span>
+        </h2>
+      </div>
+
+      <div class="pointer-events-auto mx-auto w-full max-w-2xl glass-panel rounded-2xl p-3.5 sm:p-4 shadow-2xl border-slate-700/80 mb-1">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <button id="startDrill" type="button" class="rounded-xl p-3 bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/45 text-left transition active:scale-95">
+            <div class="text-sm font-black text-cyan-300">🎯 โหมดฝึกแก้ทาง</div>
+            <div class="text-[11px] text-slate-300 mt-0.5">มีไฟกระพริบใบ้ท่า + โค้ชสอนทุกจังหวะ</div>
+          </button>
+          <button id="startSparring" type="button" class="rounded-xl p-3 bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/55 text-left transition active:scale-95">
+            <div class="text-sm font-black text-rose-300">🔥 โหมดชกจริง (KO)</div>
+            <div class="text-[11px] text-slate-300 mt-0.5">ดวลนักมวย VR 3D สลับการ์ด & เร่งสปีด</div>
+          </button>
+          <button id="startEndless" type="button" class="rounded-xl p-3 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/45 text-left transition active:scale-95">
+            <div class="text-sm font-black text-amber-300">⚡ โหมดไร้ขีดจำกัด</div>
+            <div class="text-[11px] text-slate-300 mt-0.5">วัด Reaction Time + คอมโบสูงสุด (3 ชีวิต)</div>
+          </button>
+        </div>
+        <div class="flex items-center justify-between text-[11px] text-slate-400 mt-2.5 px-1">
+          <span>คลิกไอคอนบนจอ หรือกด <kbd class="text-cyan-300 font-mono">A/S/D</kbd> มุด/สลิป • <kbd class="text-amber-300 font-mono">Q/W/E/Z/X/C</kbd> ชก</span>
+          <button id="btnCodexTitle" type="button" class="text-slate-200 hover:text-cyan-300 font-bold underline">ดูคู่มือ 10 ท่า</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="resultOverlay" class="hidden absolute inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/78 backdrop-blur-sm">
+      <div class="glass-panel rounded-3xl max-w-md w-full p-6 text-center shadow-2xl border-slate-700">
+        <div id="resultBadge" class="text-4xl mb-2">🏆</div>
+        <h2 id="resultTitle" class="text-2xl font-black text-white">KNOCKOUT!</h2>
+        <p id="resultSub" class="text-xs sm:text-sm text-slate-300 mt-1 mb-4"></p>
+        <div class="grid grid-cols-3 gap-2 mb-5">
+          <div class="rounded-xl bg-slate-900/90 border border-slate-800 p-2.5"><div class="text-[10px] text-slate-400">คะแนน</div><div id="resScore" class="text-base font-black text-amber-400 font-mono">0</div></div>
+          <div class="rounded-xl bg-slate-900/90 border border-slate-800 p-2.5"><div class="text-[10px] text-slate-400">คอมโบสูงสุด</div><div id="resStreak" class="text-base font-black text-rose-400 font-mono">0</div></div>
+          <div class="rounded-xl bg-slate-900/90 border border-slate-800 p-2.5"><div class="text-[10px] text-slate-400">เฉลี่ย RT</div><div id="resRt" class="text-base font-black text-emerald-400 font-mono">-- ms</div></div>
+        </div>
+        <div class="flex gap-2.5">
+          <button id="btnPlayAgain" type="button" class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:brightness-110 font-black text-sm text-white shadow-lg">ชกอีกครั้ง</button>
+          <button id="btnBackMenu" type="button" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 font-bold text-sm text-slate-200 border border-slate-700">หน้าแรก</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="codexModal" class="hidden absolute inset-0 z-40 flex items-center justify-center p-3 sm:p-6 bg-slate-950/82 backdrop-blur-md">
+      <div class="glass-panel rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col border-slate-700 shadow-2xl overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between bg-slate-900/75">
+          <div>
+            <h3 class="text-base font-black text-white">📖 คู่มือแก้ทางมวย 10 ท่า (NotebookLM)</h3>
+            <p class="text-[11px] text-slate-400">Basic boxing Tony, expertboxing, The Complete Boxer, L-step, Southpaw Liver Shot, Boxing Science, @Assiatoudufriche</p>
+          </div>
+          <button id="btnCloseCodex" type="button" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold">✕</button>
+        </div>
+        <div id="codexContent" class="p-4 overflow-y-auto custom-scroll space-y-2.5 text-xs sm:text-sm"></div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const ACTION_LABELS = {
+      slip_left: 'สลิปซ้าย (A)', roll: 'มุด Roll (S)', slip_right: 'สลิปขวา (D)',
+      jab: 'แย็บซ้าย (Q)', cross: 'หมัดตรงขวา (W)', overhand: 'โอเวอร์แฮนด์ขวา (E)',
+      body_hook: 'ฮุกลำตัว/ตับ (Z)', uppercut: 'อัปเปอร์คัต (X)', left_hook: 'เช็กฮุกซ้าย (C)'
+    };
+
+    const SCENARIOS = [
+      { id: 'philly_shell', type: 'guard', badge: 'PHILLY SHELL', title: 'คู่ต่อสู้ตั้งการ์ด Philly Shell!', sub: 'ไหล่ซ้ายยกบังคาง — โยนโอเวอร์แฮนด์ข้ามไหล่!', source: 'Basic boxing Tony', emiNote: 'Arc over lead shoulder', accepts: ['overhand'], partial: ['body_hook'], weakZone: 'top_right_head', successTitle: 'เจาะ Philly Shell เต็มขมับ!', successTip: 'โอเวอร์แฮนด์ขวาโค้งข้ามไหล่ซ้ายที่ยกบังคางได้พอดี (เทคนิค Tony Jeffries)', failTip: 'หมัดตรงติดไหล่ซ้ายของ Philly Shell! ต้องโยน "โอเวอร์แฮนด์ขวา (E)" ข้ามหัวไหล่' },
+      { id: 'high_guard', type: 'guard', badge: 'HIGH GUARD', title: 'คู่ต่อสู้ตั้งการ์ดสูงแน่น (High Guard)!', sub: 'หน้าปิดสนิท แต่ลำตัวและช่องกลางเปิด!', source: 'Basic boxing Tony & The Complete Boxer', emiNote: 'Body Hook / Uppercut', accepts: ['body_hook', 'uppercut'], partial: [], weakZone: 'liver', successTitle: 'ทะลวง High Guard!', successTip: 'การ์ดสูงปิดหน้าแน่นแต่เปิดช่วงตับและช่องใต้คาง — ฮุกลำตัว (Z) หรือเสยอัปเปอร์คัต (X)', failTip: 'ชกหน้าติดนวมคู่ต่อสู้! ต้องเปลี่ยนระดับโจมตีด้วย "ฮุกลำตัว (Z)" หรือ "อัปเปอร์คัต (X)"' },
+      { id: 'peek_a_boo', type: 'guard', badge: 'PEEK-A-BOO', title: 'คู่ต่อสู้ก้มตัวตั้งการ์ด Peek-a-Boo!', sub: 'ย่อต่ำโยกหัวสไตล์ Mike Tyson — เสยขึ้นกลาง!', source: 'Basic boxing Tony & @Assiatoudufriche', emiNote: 'Intercept low center-line', accepts: ['uppercut'], partial: ['body_hook'], weakZone: 'chin_under', successTitle: 'อัปเปอร์คัตเสยคางเข้าเป้า!', successTip: 'Peek-a-Boo ก้มต่ำและโยกข้าง — การเสยอัปเปอร์คัต (X) ขึ้นกลางลำตัวดักทางได้แม่นยำที่สุด', failTip: 'คู่ต่อสู้ย่อต่ำหลบหมัดบน! ต้องเสย "อัปเปอร์คัต (X)" ขึ้นกลางคาง' },
+      { id: 'open_guard', type: 'guard', badge: 'OPEN / LOW GUARD', title: 'คู่ต่อสู้ลดการ์ดต่ำ เปิดคาง!', sub: 'การ์ดตกประมาท — ยิงหมัดตรงเข้าคางทันที!', source: 'expertboxing & Boxing Science', emiNote: 'Cross EMI 36.77% (31.17 kg)', accepts: ['cross', 'jab', 'overhand'], partial: ['left_hook'], weakZone: 'chin', successTitle: 'หมัดตรงขวาเข้าปลายคางเต็มแรง!', successTip: 'เมื่อการ์ดตก หมัดตรง (Cross) มีระยะทางสั้นที่สุดและส่งมวลปะทะสูงถึง 36.77%', failTip: 'คางเปิดโล่งแล้ว! ยิง "หมัดตรงขวา (W)" หรือ "แย็บ (Q)" ทะลุแนวกลางทันที' },
+      { id: 'l_step_fatal', type: 'guard', badge: 'FATAL L-STEP', title: 'คู่ต่อสู้ทำ L-Step ในระยะหมัด!', sub: 'จังหวะดึงเท้าฐานลอย (Fatal Point) — สวนตรงเลย!', source: 'รีเซทจังหวะนรก L-step (Barry Robinson)', emiNote: 'Punish Retraction Phase', accepts: ['cross', 'jab'], partial: ['left_hook'], weakZone: 'chin', successTitle: 'ดักจังหวะ Fatal Point ของ L-Step!', successTip: 'การทำ L-Step ในระยะหมัดทำให้ฐานขาดความสมดุลช่วงดึงเท้า — ยิงหมัดตรง (W/Q) สวนได้ก่อนอีกฝ่ายตั้งหลัก', failTip: 'อีกฝ่ายเสียหลักช่วงดึงเท้า! รีบยิง "หมัดตรงขวา (W)" หรือ "แย็บ (Q)" ทันที' },
+      { id: 'incoming_jab', type: 'attack', badge: 'INCOMING JAB', title: 'คู่ต่อสู้พุ่งแย็บซ้ายตรงเข้าหน้า!', sub: 'สลิปขวา (D) หลบพ้นหูซ้าย แล้วสวนข้ามไหล่!', source: 'The Complete Boxer & expertboxing', emiNote: 'Slip Right → Cross Counter', evadeFirst: 'slip_right', afterEvadeAccepts: ['cross', 'overhand', 'body_hook'], directCounter: ['overhand'], successTitle: 'Slip Right + Cross-Counter สุดคม!', successTip: 'สลิปขวาออกนอกแนวแย็บซ้าย แล้วซัดหมัดตรงขวา/โอเวอร์แฮนด์ข้ามไหล่หน้าเข้ากราม', failTip: 'โดนแย็บซ้ายเต็มหน้า! กด "สลิปขวา (D)" หลบออกด้านนอกก่อนสวนด้วยหมัดขวา' },
+      { id: 'incoming_cross', type: 'attack', badge: 'INCOMING CROSS', title: 'คู่ต่อสู้ปล่อยหมัดตรงขวาหนัก!', sub: 'สลิปซ้าย (A) หลบพ้นหูขวา แล้วเจาะตับ!', source: 'Southpaw Liver Shot After Slip & Basic boxing Tony', emiNote: 'Slip Left → Liver Shot', evadeFirst: 'slip_left', afterEvadeAccepts: ['body_hook', 'left_hook', 'uppercut'], directCounter: [], successTitle: 'Slip Left + Liver Shot เข้าตับเต็มๆ!', successTip: 'สลิปซ้ายหลบหมัดตรงขวา คู่ต่อสู้จะรีบดึงมือปิดหัวตามสัญชาตญาณ ทำให้ช่วงตับเปิดโล่ง — สวนด้วยฮุกลำตัว (Z)', failTip: 'โดนหมัดตรงขวา! กด "สลิปซ้าย (A)" หลบพ้นแนวหมัดแล้วสวนด้วย "ฮุกลำตัว (Z)"' },
+      { id: 'incoming_hook', type: 'attack', badge: 'INCOMING LEFT HOOK', title: 'คู่ต่อสู้เหวี่ยงฮุกซ้ายระดับคาง!', sub: 'มุด Roll (S) เป็นรูปตัว U ลอดใต้หมัด!', source: '@Assiatoudufriche & expertboxing', emiNote: 'U-Shape Roll → Counter', evadeFirst: 'roll', afterEvadeAccepts: ['cross', 'uppercut', 'left_hook'], directCounter: [], successTitle: 'มุด Roll ลอดใต้ฮุกแล้วสวนคมกริบ!', successTip: 'มุดเป็นรูปตัว U โดยตามองไหล่คู่ต่อสู้ไว้ (อย่าก้มมองพื้น) พอลุกขึ้นด้านนอกไหล่ให้สวนทันที', failTip: 'โดนฮุกซ้ายเข้ากราม! ต้องกด "มุด Roll (S)" ลอดใต้แนวเหวี่ยงแล้วค่อยสวน' },
+      { id: 'incoming_haymaker', type: 'attack', badge: 'WIDE HAYMAKER', title: 'คู่ต่อสู้เงื้อเหวี่ยงหมัดกว้าง (Haymaker)!', sub: 'ชิงจังหวะยิงหมัดตรง (W/Q) หรือมุด Roll (S)!', source: 'The Complete Boxer & Boxing Science', emiNote: 'Straight line = 1/4 distance', evadeFirst: 'roll', afterEvadeAccepts: ['cross', 'uppercut', 'left_hook'], directCounter: ['cross', 'jab'], successTitle: 'ชิงจังหวะยิงหมัดตรงตัดหน้า!', successTip: 'หมัดเหวี่ยงกว้างเดินทางไกลกว่า 4 เท่า — หมัดตรง (W/Q) พุ่งถึงคางก่อนเสมอ หรือมุด Roll (S) แล้วสวน', failTip: 'โดนหมัดเหวี่ยงหนัก! ยิง "หมัดตรง (W/Q)" ตัดหน้าทันที หรือกด "มุด Roll (S)"' },
+      { id: 'incoming_rush', type: 'attack', badge: 'PRESSURE RUSH', title: 'คู่ต่อสู้เดินบี้บุกประชิด!', sub: 'เช็กฮุกซ้าย (C) หยุดแรงพุ่ง หรือสลิปซ้าย (A)!', source: '@Assiatoudufriche & คิกบ็อกซิ่ง 5 แบบ', emiNote: 'Check Hook + Pivot', evadeFirst: 'slip_left', afterEvadeAccepts: ['left_hook', 'uppercut', 'body_hook'], directCounter: ['left_hook'], successTitle: 'Check Hook หยุดแรงบุกกลางอากาศ!', successTip: 'เมื่อคู่ต่อสู้เดินบี้เข้าหา ใช้เช็กฮุกซ้าย (C) บิดมุมฉากออกข้างใช้แรงพุ่งของอีกฝ่ายย้อนกลับ', failTip: 'โดนเดินบี้ติดเชือก! ใช้ "เช็กฮุกซ้าย (C)" ดักมุม หรือกด "สลิปซ้าย (A)" ฉีกออก' }
+    ];
+
+    const SoundFX = (() => {
+      let ctx = null, noiseBuffer = null, enabled = true;
+      function init() {
+        if (!ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) { ctx = new AC(); noiseBuffer = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = noiseBuffer.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+        }
+        if (ctx && ctx.state === 'suspended') ctx.resume();
+      }
+      function playWhoosh(pitch = 1.0) {
+        if (!enabled) return; init(); if (!ctx || !noiseBuffer) return;
+        const t = ctx.currentTime, src = ctx.createBufferSource(); src.buffer = noiseBuffer;
+        const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.8;
+        f.frequency.setValueAtTime(260 * pitch, t); f.frequency.exponentialRampToValueAtTime(1350 * pitch, t + 0.10); f.frequency.exponentialRampToValueAtTime(200 * pitch, t + 0.24);
+        const g = ctx.createGain(); g.gain.setValueAtTime(0.005, t); g.gain.linearRampToValueAtTime(0.32, t + 0.06); g.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+        src.connect(f); f.connect(g); g.connect(ctx.destination); src.start(t); src.stop(t + 0.26);
+      }
+      function playHit(heavy = true) {
+        if (!enabled) return; init(); if (!ctx) return;
+        const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'triangle'; o.frequency.setValueAtTime(heavy ? 170 : 220, t); o.frequency.exponentialRampToValueAtTime(32, t + 0.17);
+        g.gain.setValueAtTime(heavy ? 0.56 : 0.34, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+        o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + 0.19);
+      }
+      function playBlock() {
+        if (!enabled) return; init(); if (!ctx) return;
+        const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'sine'; o.frequency.setValueAtTime(112, t); o.frequency.exponentialRampToValueAtTime(46, t + 0.11);
+        g.gain.setValueAtTime(0.34, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+        o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + 0.13);
+      }
+      function playBell() {
+        if (!enabled) return; init(); if (!ctx) return;
+        const t = ctx.currentTime;
+        [880, 1318, 1760].forEach((fr, idx) => {
+          const o = ctx.createOscillator(), g = ctx.createGain();
+          o.type = 'sine'; o.frequency.setValueAtTime(fr, t);
+          g.gain.setValueAtTime(0.14 / (idx + 1), t); g.gain.exponentialRampToValueAtTime(0.0008, t + 0.9);
+          o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + 0.92);
+        });
+      }
+      return { init, playWhoosh, playHit, playBlock, playBell, toggle: () => (enabled = !enabled) };
+    })();
+
+    const glCanvas = document.getElementById('glCanvas'), fxCanvas = document.getElementById('fxCanvas'), fxCtx = fxCanvas.getContext('2d'), arenaWrap = document.getElementById('arenaWrap');
+    const titleOverlay = document.getElementById('titleOverlay'), hudOverlay = document.getElementById('hudOverlay'), onScreenControls = document.getElementById('onScreenControls'), resultOverlay = document.getElementById('resultOverlay'), codexModal = document.getElementById('codexModal'), codexContent = document.getElementById('codexContent');
+    const playerHpBar = document.getElementById('playerHpBar'), playerHpText = document.getElementById('playerHpText'), oppHpBar = document.getElementById('oppHpBar'), oppHpText = document.getElementById('oppHpText');
+    const modeBadge = document.getElementById('modeBadge'), rtBadge = document.getElementById('rtBadge'), streakText = document.getElementById('streakText'), scoreText = document.getElementById('scoreText');
+    const situationIcon = document.getElementById('situationIcon'), situationTitle = document.getElementById('situationTitle'), situationSub = document.getElementById('situationSub'), timerBar = document.getElementById('timerBar');
+    const coachToast = document.getElementById('coachToast'), coachTitle = document.getElementById('coachTitle'), coachDesc = document.getElementById('coachDesc');
+    const btnMenu = document.getElementById('btnMenu'), btnToggleHint = document.getElementById('btnToggleHint');
+    const actionButtons = Array.from(document.querySelectorAll('button[data-action]'));
+
+    const state = {
+      screen: 'title', mode: 'drill', hintsEnabled: true,
+      playerHp: 100, oppHp: 100, lives: 3, score: 0, streak: 0, maxStreak: 0, attempts: 0, hits: 0, rtSamples: [],
+      scenario: null, scenarioStartMs: 0, lastScenarioId: null, phase: 'idle', phaseTimer: 0, phaseDuration: 1.5,
+      evadedCurrent: false, oppAttackProgress: 0,
+      time: 0, fxTime: 0, hitStopTimer: 0, shakeIntensity: 0, shakeDecay: 14,
+      dodgeType: null, dodgeElapsed: 0, dodgeDuration: 0.48, rollDir: 1,
+      punchType: null, punchElapsed: 0, punchDuration: 0.34,
+      perfectDodgeFlash: 0, impactFlash: 0, damageFlash: 0, isHeavyImpact: false,
+      oppHurt: 0, oppHurtDir: 1, impactRing: 0,
+      _camPos: new THREE.Vector3(0, 1.66, 1.08), _lookAt: new THREE.Vector3(0, 1.54, -0.45),
+      _camRoll: 0, _fov: 60, _recoilZ: 0, _recoilRoll: 0, _recoilPitch: 0,
+      particles: [], floatingTexts: []
+    };
+
+    codexContent.innerHTML = SCENARIOS.map((sc, i) => `
+      <div class="rounded-xl bg-slate-900/85 border border-slate-800 p-3">
+        <div class="flex items-center justify-between gap-2 mb-1">
+          <span class="font-black text-white">${i + 1}. ${sc.title}</span>
+          <span class="px-2 py-0.5 rounded bg-cyan-500/15 border border-cyan-400/35 text-[10px] font-bold text-cyan-300 shrink-0">${sc.badge}</span>
+        </div>
+        <p class="text-slate-300 text-xs leading-relaxed">${sc.successTip}</p>
+        <div class="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+          <span class="text-amber-300 font-bold">แก้ทาง: ${sc.type === 'guard' ? sc.accepts.map(a => ACTION_LABELS[a]).join(' หรือ ') : `${ACTION_LABELS[sc.evadeFirst]} → ${sc.afterEvadeAccepts.map(a => ACTION_LABELS[a]).join(' / ')}`}</span>
+          <span class="text-slate-400">📚 ${sc.source}</span>
+        </div>
+      </div>`).join('');
+
+    if (!THREE.CapsuleGeometry) {
+      THREE.CapsuleGeometry = function(radius, length, capSegments, radialSegments) {
+        const r = radius || 0.1, l = length || 0.2, seg = radialSegments || 12, pts = [], half = l / 2, steps = 6;
+        for (let i = 0; i <= steps; i++) { const a = -Math.PI / 2 + (i / steps) * (Math.PI / 2); pts.push(new THREE.Vector2(Math.cos(a) * r, -half + Math.sin(a) * r)); }
+        for (let i = 0; i <= steps; i++) { const a = (i / steps) * (Math.PI / 2); pts.push(new THREE.Vector2(Math.cos(a) * r, half + Math.sin(a) * r)); }
+        return new THREE.LatheGeometry(pts, seg);
+      };
+    }
+
+    const renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.shadowMap.enabled = false;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 0.90;
+    if (THREE.SRGBColorSpace) renderer.outputColorSpace = THREE.SRGBColorSpace; else renderer.outputEncoding = THREE.sRGBEncoding;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x090d16);
+    scene.fog = new THREE.FogExp2(0x090d16, 0.040);
+
+    const camera = new THREE.PerspectiveCamera(60, 16 / 9, 0.08, 45);
+    scene.add(camera);
+
+    function createRingCanvasTexture() {
+      const c = document.createElement('canvas'); c.width = 1024; c.height = 1024; const g = c.getContext('2d');
+      const grad = g.createRadialGradient(512, 512, 80, 512, 512, 700);
+      grad.addColorStop(0, '#1d5bbf'); grad.addColorStop(0.65, '#133e87'); grad.addColorStop(1, '#0b2554');
+      g.fillStyle = grad; g.fillRect(0, 0, 1024, 1024);
+      g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 10; g.strokeRect(72, 72, 880, 880);
+      g.strokeStyle = '#38bdf8'; g.lineWidth = 4; g.strokeRect(92, 92, 840, 840);
+      g.beginPath(); g.arc(512, 512, 235, 0, Math.PI * 2); g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 10; g.stroke();
+      g.save(); g.translate(512, 512); g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillStyle = '#ffffff'; g.font = '900 72px Impact, Arial Black, sans-serif'; g.fillText('BEAWMUAY', 0, -14);
+      g.fillStyle = '#38bdf8'; g.font = '800 32px Arial, sans-serif'; g.fillText('VR BOXING CLUB', 0, 44);
+      g.fillStyle = '#ef4444'; g.fillRect(-150, 74, 300, 8); g.restore();
+      const tex = new THREE.CanvasTexture(c); if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace; else tex.encoding = THREE.sRGBEncoding; return tex;
+    }
+
+    function createBrickWallTexture() {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 512; const g = c.getContext('2d');
+      g.fillStyle = '#1f1b1a'; g.fillRect(0, 0, 512, 512);
+      for (let r = 0; r < 16; r++) {
+        const off = (r % 2) * 32;
+        for (let col = -1; col <= 8; col++) { const s = 48 + Math.floor(Math.random() * 28); g.fillStyle = `rgb(${s + 28},${s - 2},${s - 8})`; g.fillRect(col * 64 + off + 3, r * 32 + 3, 58, 26); }
+      }
+      const tex = new THREE.CanvasTexture(c); if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace; else tex.encoding = THREE.sRGBEncoding;
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(4, 2); return tex;
+    }
+
+    function createGymBannerTexture(title, sub, accent) {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 768; const g = c.getContext('2d');
+      g.fillStyle = '#111827'; g.fillRect(0, 0, 512, 768);
+      g.strokeStyle = accent; g.lineWidth = 18; g.strokeRect(24, 24, 464, 720);
+      g.strokeStyle = '#e5e7eb'; g.lineWidth = 4; g.strokeRect(46, 46, 420, 676);
+      g.fillStyle = accent; g.fillRect(58, 130, 396, 12); g.fillRect(58, 620, 396, 12);
+      g.textAlign = 'center'; g.fillStyle = '#f8fafc'; g.font = '900 58px Impact, Arial Black, sans-serif'; g.fillText(title, 256, 290);
+      g.fillStyle = accent; g.font = '800 34px Arial, sans-serif'; g.fillText(sub, 256, 370);
+      g.fillStyle = '#facc15'; g.font = '700 44px Arial, sans-serif'; g.fillText('★ ★ ★', 256, 510);
+      const tex = new THREE.CanvasTexture(c); if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace; else tex.encoding = THREE.sRGBEncoding; return tex;
+    }
+
+    scene.add(new THREE.HemisphereLight(0x94b8e8, 0x1c1410, 0.42));
+    const ringSpot = new THREE.SpotLight(0xfff1d6, 1.15, 22, Math.PI * 0.40, 0.55, 1.0);
+    ringSpot.position.set(0, 5.2, 0.4); ringSpot.target.position.set(0, 0.8, -0.3); scene.add(ringSpot, ringSpot.target);
+    const rimBlue = new THREE.DirectionalLight(0x38bdf8, 0.65); rimBlue.position.set(3.2, 3.0, -3.5); scene.add(rimBlue);
+    const rimWarm = new THREE.DirectionalLight(0xf97316, 0.45); rimWarm.position.set(-3.4, 2.6, -2.8); scene.add(rimWarm);
+    const frontFill = new THREE.PointLight(0xdbeafe, 0.30, 10, 1.2); frontFill.position.set(0, 2.1, 2.4); scene.add(frontFill);
+
+    const heavyBags = [];
+    (function buildGym() {
+      const gym = new THREE.Group(); scene.add(gym);
+      const ringSize = 6.0, half = 3.0, ringH = 0.95, postOff = half - 0.18;
+      const apronMat = new THREE.MeshStandardMaterial({ color: 0x0b1220, roughness: 0.75 });
+      const canvasMat = new THREE.MeshStandardMaterial({ map: createRingCanvasTexture(), roughness: 0.82 });
+      const deck = new THREE.Mesh(new THREE.BoxGeometry(ringSize, ringH, ringSize), [apronMat, apronMat, canvasMat, apronMat, apronMat, apronMat]);
+      deck.position.y = -ringH / 2; gym.add(deck);
+
+      const steelMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.85, roughness: 0.25 });
+      [[-postOff, -postOff, 0xdc2626], [postOff, -postOff, 0x2563eb], [postOff, postOff, 0xdc2626], [-postOff, postOff, 0x2563eb]].forEach(([cx, cz, col]) => {
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 1.65, 14), steelMat); post.position.set(cx, 0.78, cz); gym.add(post);
+        const pad = new THREE.Mesh(new THREE.CapsuleGeometry(0.115, 0.92, 8, 14), new THREE.MeshStandardMaterial({ color: col, roughness: 0.32 }));
+        pad.position.set(cx - Math.sign(cx) * 0.12, 0.90, cz - Math.sign(cz) * 0.12); gym.add(pad);
+      });
+
+      const ropeGeo = new THREE.CylinderGeometry(0.022, 0.022, postOff * 2, 10);
+      [0.42, 0.74, 1.06, 1.38].forEach((ry, i) => {
+        const rMat = new THREE.MeshStandardMaterial({ color: [0xdc2626, 0xf8fafc, 0xf8fafc, 0x2563eb][i], roughness: 0.52 });
+        [[0, -postOff, Math.PI / 2, 0], [0, postOff, Math.PI / 2, 0], [-postOff, 0, 0, Math.PI / 2], [postOff, 0, 0, Math.PI / 2]].forEach(([x, z, rz, rx]) => {
+          const r = new THREE.Mesh(ropeGeo, rMat); r.position.set(x, ry, z); r.rotation.set(rx, 0, rz); gym.add(r);
+        });
+      });
+
+      const gymFloor = new THREE.Mesh(new THREE.PlaneGeometry(24, 24), new THREE.MeshStandardMaterial({ color: 0x11151f, roughness: 0.88 }));
+      gymFloor.rotation.x = -Math.PI / 2; gymFloor.position.y = -ringH; gym.add(gymFloor);
+
+      const brickMat = new THREE.MeshStandardMaterial({ map: createBrickWallTexture(), roughness: 0.9 });
+      const wallH = 6.2, wallD = 7.2;
+      [[0, wallH / 2 - ringH, -wallD, 0], [0, wallH / 2 - ringH, wallD, Math.PI], [-wallD, wallH / 2 - ringH, 0, Math.PI / 2], [wallD, wallH / 2 - ringH, 0, -Math.PI / 2]].forEach(([x, y, z, ry]) => {
+        const w = new THREE.Mesh(new THREE.PlaneGeometry(wallD * 2, wallH), brickMat); w.position.set(x, y, z); w.rotation.y = ry; gym.add(w);
+      });
+
+      [
+        ['BEAWMUAY', 'PRO VR ARENA', '#38bdf8', 0, 2.6, -wallD + 0.08, 0],
+        ['KNOCKOUT', 'FIGHT CLUB', '#ef4444', -3.6, 2.5, -wallD + 0.08, 0],
+        ['CHAMPION', 'BANGKOK GYM', '#f59e0b', 3.6, 2.5, -wallD + 0.08, 0],
+        ['TRAIN HARD', 'STAY SHARP', '#38bdf8', -wallD + 0.08, 2.5, -1.8, Math.PI / 2],
+        ['IRON CHIN', 'BOXING LAB', '#ef4444', wallD - 0.08, 2.5, -1.8, -Math.PI / 2]
+      ].forEach(([t, s, col, x, y, z, ry]) => {
+        const b = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 2.55), new THREE.MeshStandardMaterial({ map: createGymBannerTexture(t, s, col), roughness: 0.72 }));
+        b.position.set(x, y, z); b.rotation.y = ry; gym.add(b);
+      });
+
+      const beamMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.75, roughness: 0.4 });
+      [-3.2, 0, 3.2].forEach(z => { const bm = new THREE.Mesh(new THREE.BoxGeometry(wallD * 2, 0.28, 0.22), beamMat); bm.position.set(0, 4.95, z); gym.add(bm); });
+      const shadeMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.8, roughness: 0.3, side: THREE.DoubleSide });
+      const bulbMat = new THREE.MeshBasicMaterial({ color: 0xfff8e7 });
+      [[-1.4, 4.15, -0.5], [1.4, 4.15, -0.5], [0, 4.25, 0.9]].forEach(([lx, ly, lz]) => {
+        const f = new THREE.Group(); f.position.set(lx, ly, lz);
+        const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.8, 8), steelMat); rod.position.y = 0.4; f.add(rod);
+        f.add(new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.32, 18, 1, true), shadeMat));
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.14, 14, 10), bulbMat); bulb.position.y = -0.04; f.add(bulb);
+        gym.add(f);
+      });
+
+      [[-4.4, -4.8, 0x991b1b], [-2.4, -5.3, 0x111827], [2.8, -5.2, 0x991b1b], [4.6, -4.6, 0x1e3a8a]].forEach(([bx, bz, col], i) => {
+        const piv = new THREE.Group(); piv.position.set(bx, 4.85, bz);
+        const ch = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 2.35, 8), steelMat); ch.position.y = -1.175; piv.add(ch);
+        const bg = new THREE.Mesh(new THREE.CapsuleGeometry(0.24, 1.15, 10, 16), new THREE.MeshStandardMaterial({ color: col, roughness: 0.38 }));
+        bg.position.y = -2.95; piv.add(bg);
+        gym.add(piv); heavyBags.push({ piv, phase: i * 1.4 });
+      });
+    })();
+
+    function createGlossyGlove(mainHex, darkHex, cuffHex) {
+      const g = new THREE.Group();
+      const lMat = new THREE.MeshStandardMaterial({ color: mainHex, roughness: 0.22, metalness: 0.12 });
+      const dMat = new THREE.MeshStandardMaterial({ color: darkHex, roughness: 0.32 });
+      const cMat = new THREE.MeshStandardMaterial({ color: cuffHex, roughness: 0.55 });
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(0.112, 20, 16), lMat); dome.scale.set(1.04, 0.95, 1.20); g.add(dome);
+      const palm = new THREE.Mesh(new THREE.SphereGeometry(0.088, 14, 12), dMat); palm.position.set(0, -0.02, 0.028); g.add(palm);
+      const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.036, 0.065, 8, 12), lMat); thumb.position.set(-0.086, -0.014, 0.024); thumb.rotation.set(0.4, 0.2, 0.55); g.add(thumb);
+      const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.064, 0.058, 0.13, 16), dMat); cuff.position.set(0, -0.112, -0.014); g.add(cuff);
+      const tape = new THREE.Mesh(new THREE.CylinderGeometry(0.067, 0.065, 0.055, 16), cMat); tape.position.set(0, -0.132, -0.014); g.add(tape);
+      return g;
+    }
+
+    const opp = {};
+    (function buildOpponent() {
+      const root = new THREE.Group(); root.position.set(0, 0, -0.52); scene.add(root); opp.root = root;
+      const skin = new THREE.MeshStandardMaterial({ color: 0xb67144, roughness: 0.52, metalness: 0.04 });
+      const skinSh = new THREE.MeshStandardMaterial({ color: 0x9c5c34, roughness: 0.58 });
+      const shortsMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.48, metalness: 0.12 });
+      const cyanMat = new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.30, metalness: 0.28 });
+      const hairMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.6 });
+      const visorMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.16, metalness: 0.15 });
+      const darkVis = new THREE.MeshStandardMaterial({ color: 0x0b1120, roughness: 0.12, metalness: 0.5 });
+
+      const hips = new THREE.Group(); hips.position.set(0, 0.98, 0); root.add(hips); opp.hips = hips;
+      const shorts = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.245, 0.38, 18), shortsMat); shorts.position.y = -0.14; hips.add(shorts);
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(0.216, 0.216, 0.09, 18), cyanMat); band.position.y = 0.04; hips.add(band);
+      [-0.115, 0.115].forEach(lx => { const lg = new THREE.Mesh(new THREE.CapsuleGeometry(0.088, 0.55, 8, 12), skin); lg.position.set(lx, -0.58, 0); hips.add(lg); });
+
+      const torso = new THREE.Group(); torso.position.y = 0.08; hips.add(torso); opp.torso = torso;
+      const core = new THREE.Mesh(new THREE.CylinderGeometry(0.235, 0.175, 0.44, 18), skin); core.position.y = 0.24; core.scale.set(1.12, 1.0, 0.78); torso.add(core);
+      [-0.095, 0.095].forEach(px => { const pec = new THREE.Mesh(new THREE.SphereGeometry(0.115, 16, 12), skin); pec.position.set(px, 0.35, 0.095); pec.scale.set(1.06, 0.78, 0.65); torso.add(pec); });
+      const traps = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.24, 0.16, 14), skin); traps.position.set(0, 0.50, -0.01); traps.scale.set(1.15, 1.0, 0.72); torso.add(traps);
+
+      opp.shLeftGroup = new THREE.Group(); opp.shLeftGroup.position.set(0.265, 0.44, 0.01); torso.add(opp.shLeftGroup);
+      opp.shLeftGroup.add(new THREE.Mesh(new THREE.SphereGeometry(0.098, 16, 14), skin));
+      opp.shRightGroup = new THREE.Group(); opp.shRightGroup.position.set(-0.265, 0.44, 0.01); torso.add(opp.shRightGroup);
+      opp.shRightGroup.add(new THREE.Mesh(new THREE.SphereGeometry(0.098, 16, 14), skin));
+
+      const head = new THREE.Group(); head.position.set(0, 0.55, 0.02); torso.add(head); opp.head = head;
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.078, 0.13, 14), skinSh); neck.position.y = 0.04; head.add(neck);
+      const skull = new THREE.Mesh(new THREE.SphereGeometry(0.128, 20, 18), skin); skull.position.set(0, 0.19, 0.01); skull.scale.set(0.92, 1.08, 0.98); head.add(skull);
+      const jaw = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.095, 0.13), skin); jaw.position.set(0, 0.115, 0.045); head.add(jaw);
+      const mg = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.022, 0.025), cyanMat); mg.position.set(0, 0.105, 0.115); head.add(mg);
+      const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.135, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.55), hairMat); hairCap.position.y = 0.215; head.add(hairCap);
+      [[-0.07, 0.34, 0.04, -0.3], [0, 0.36, 0.05, 0], [0.07, 0.34, 0.04, 0.3]].forEach(([hx, hy, hz, rz]) => {
+        const sp = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.11, 6), hairMat); sp.position.set(hx, hy, hz); sp.rotation.z = rz; head.add(sp);
+      });
+      const cyanSpike = new THREE.Mesh(new THREE.ConeGeometry(0.026, 0.09, 6), cyanMat); cyanSpike.position.set(-0.02, 0.35, 0.08); cyanSpike.rotation.x = 0.35; head.add(cyanSpike);
+      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.245, 0.095, 0.09), visorMat); visor.position.set(0, 0.205, 0.112); head.add(visor);
+      const strap = new THREE.Mesh(new THREE.CylinderGeometry(0.136, 0.136, 0.042, 18), new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.6 })); strap.position.set(0, 0.205, 0.01); head.add(strap);
+      opp.visorLeds = [];
+      [-0.068, 0, 0.068].forEach(px => {
+        const pill = new THREE.Mesh(new THREE.CapsuleGeometry(0.014, 0.032, 6, 10), darkVis); pill.position.set(px, 0.205, 0.158); head.add(pill);
+        const lm = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+        const led = new THREE.Mesh(new THREE.SphereGeometry(0.008, 8, 8), lm); led.position.set(px, 0.212, 0.172); head.add(led);
+        opp.visorLeds.push(lm);
+      });
+
+      function makeArm() {
+        const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.056, 0.24, 8, 12), skin);
+        const fore = new THREE.Mesh(new THREE.CapsuleGeometry(0.046, 0.23, 8, 12), skin);
+        const glove = createGlossyGlove(0x1348b8, 0x092461, 0xe2e8f0);
+        torso.add(upper, fore, glove);
+        return { upper, fore, glove };
+      }
+      opp.leftArm = makeArm(); opp.rightArm = makeArm();
+      opp.weakRing = new THREE.Mesh(new THREE.RingGeometry(0.075, 0.105, 28), new THREE.MeshBasicMaterial({ color: 0xfbbf24, side: THREE.DoubleSide, transparent: true, opacity: 0.85 }));
+      opp.weakRing.visible = false; torso.add(opp.weakRing);
+      opp.warnRing = new THREE.Mesh(new THREE.RingGeometry(0.14, 0.175, 28), new THREE.MeshBasicMaterial({ color: 0xf43f5e, side: THREE.DoubleSide, transparent: true, opacity: 0.9 }));
+      opp.warnRing.visible = false; torso.add(opp.warnRing);
+    })();
+
+    const povGloves = {
+      left: createGlossyGlove(0x8c1010, 0x3b0707, 0xe2d5b5),
+      right: createGlossyGlove(0x8c1010, 0x3b0707, 0xe2d5b5)
+    };
+    povGloves.left.scale.set(0.84, 0.84, 0.84);
+    povGloves.right.scale.set(-0.84, 0.84, 0.84);
+    camera.add(povGloves.left, povGloves.right);
+
+    const _vA = new THREE.Vector3(), _vB = new THREE.Vector3(), _vC = new THREE.Vector3(), _vDir = new THREE.Vector3(), _vBend = new THREE.Vector3(), _vUp = new THREE.Vector3(0, 1, 0);
+    function orientSeg(mesh, p1, p2) {
+      mesh.position.copy(p1).add(p2).multiplyScalar(0.5);
+      _vDir.copy(p2).sub(p1); const len = _vDir.length();
+      if (len > 0.0001) { _vDir.divideScalar(len); mesh.quaternion.setFromUnitVectors(_vUp, _vDir); }
+    }
+    function updateArmIK(arm, sh, hand, pole) {
+      const L1 = 0.30, L2 = 0.29;
+      _vA.copy(hand).sub(sh); let d = _vA.length(); const maxD = L1 + L2 - 0.01;
+      if (d > maxD) { _vA.multiplyScalar(maxD / d); d = maxD; } if (d < 0.08) d = 0.08;
+      _vDir.copy(_vA).normalize();
+      _vBend.copy(pole).addScaledVector(_vDir, -pole.dot(_vDir));
+      if (_vBend.lengthSq() < 0.0001) _vBend.set(0, -1, 0); _vBend.normalize();
+      const cosA = Math.max(-1, Math.min(1, (L1 * L1 + d * d - L2 * L2) / (2 * L1 * d)));
+      const sinA = Math.sqrt(Math.max(0, 1 - cosA * cosA));
+      const el = _vB.copy(sh).addScaledVector(_vDir, L1 * cosA).addScaledVector(_vBend, L1 * sinA);
+      const ch = _vC.copy(sh).add(_vA);
+      orientSeg(arm.upper, sh, el); orientSeg(arm.fore, el, ch);
+      arm.glove.position.copy(ch);
+      _vDir.copy(ch).sub(el).normalize(); arm.glove.quaternion.setFromUnitVectors(_vUp, _vDir);
+    }
+
+    const currentPose = { torsoYaw: 0.45, crouchY: 0, rootZ: -0.52, rootX: 0, shLY: 0.44, shRY: 0.44, lhX: 0.05, lhY: 0.16, lhZ: 0.32, rhX: -0.14, rhY: 0.56, rhZ: 0.26 };
+    function getTargetPose3D(scId, prog) {
+      const t = state.time;
+      const base = { torsoYaw: 0.18, crouchY: 0, rootZ: -0.52, rootX: 0, shLY: 0.44, shRY: 0.44, lhX: 0.20, lhY: 0.52, lhZ: 0.32, rhX: -0.18, rhY: 0.56, rhZ: 0.25 };
+      if (scId === 'philly_shell' || scId === 'title_philly') return { ...base, torsoYaw: 0.58, shLY: 0.55, lhX: -0.02, lhY: 0.18, lhZ: 0.30, rhX: -0.13, rhY: 0.62, rhZ: 0.24 };
+      if (scId === 'high_guard') return { ...base, torsoYaw: 0.05, lhX: 0.12, lhY: 0.68, lhZ: 0.34, rhX: -0.12, rhY: 0.68, rhZ: 0.34 };
+      if (scId === 'peek_a_boo') return { ...base, torsoYaw: Math.sin(t * 5.2) * 0.18, crouchY: -0.22, rootX: Math.sin(t * 5.2) * 0.14, lhX: 0.13, lhY: 0.63, lhZ: 0.30, rhX: -0.13, rhY: 0.63, rhZ: 0.30 };
+      if (scId === 'open_guard') return { ...base, torsoYaw: -0.08, lhX: 0.34, lhY: 0.12, lhZ: 0.22, rhX: -0.34, rhY: 0.14, rhZ: 0.22 };
+      if (scId === 'l_step_fatal') return { ...base, torsoYaw: -0.32, rootX: 0.24, lhX: 0.30, lhY: 0.34, lhZ: 0.24, rhX: -0.28, rhY: 0.38, rhZ: 0.20 };
+      if (scId === 'incoming_jab') { const p = Math.min(1, prog * 1.15), sn = p < 0.28 ? -0.08 * (p / 0.28) : Math.pow((p - 0.28) / 0.72, 1.35); return { ...base, torsoYaw: 0.12 + sn * 0.38, lhX: 0.18 - sn * 0.22, lhY: 0.56 + sn * 0.07, lhZ: 0.32 + sn * 0.96, rhX: -0.15, rhY: 0.62, rhZ: 0.24 }; }
+      if (scId === 'incoming_cross') { const p = Math.min(1, prog * 1.15), sn = p < 0.28 ? -0.10 * (p / 0.28) : Math.pow((p - 0.28) / 0.72, 1.35); return { ...base, torsoYaw: -0.15 - sn * 0.52, lhX: 0.20, lhY: 0.54, lhZ: 0.24, rhX: -0.22 + sn * 0.26, rhY: 0.58 + sn * 0.06, rhZ: 0.22 + sn * 1.02 }; }
+      if (scId === 'incoming_hook') { const p = Math.min(1, prog * 1.12), a = -0.35 + p * 2.55; return { ...base, torsoYaw: 0.35 - p * 0.95, lhX: Math.cos(a) * 0.62 + 0.08, lhY: 0.66, lhZ: Math.sin(a) * 0.62 + 0.38, rhX: -0.14, rhY: 0.60, rhZ: 0.25 }; }
+      if (scId === 'incoming_haymaker') { const p = Math.min(1, prog * 1.05), a = Math.PI + 0.35 - p * 2.45; return { ...base, torsoYaw: -0.45 + p * 0.95, lhX: 0.22, lhY: 0.45, lhZ: 0.22, rhX: Math.cos(a) * 0.68 - 0.05, rhY: 0.62, rhZ: Math.sin(a) * 0.68 + 0.36 }; }
+      if (scId === 'incoming_rush') { const p = Math.min(1, prog), fl = Math.sin(t * 24) * 0.16; return { ...base, rootZ: -0.52 + p * 0.34, crouchY: -0.06, lhX: 0.16, lhY: 0.56, lhZ: 0.38 + fl, rhX: -0.16, rhY: 0.56, rhZ: 0.38 - fl }; }
+      return base;
+    }
+
+    const CAM_NEUTRAL_POS = new THREE.Vector3(0, 1.66, 1.08), CAM_NEUTRAL_LOOK = new THREE.Vector3(0, 1.54, -0.45);
+    const GUARD_LEFT = { pos: [-0.27, -0.25, -0.52], rot: [0.24, -0.20, -0.14] };
+    const GUARD_RIGHT = { pos: [0.27, -0.25, -0.52], rot: [0.24, 0.20, 0.14] };
+    const _targetPos = new THREE.Vector3(), _targetLook = new THREE.Vector3();
+
+    function damp(cur, tar, lam, dt) { return THREE.MathUtils.lerp(cur, tar, 1 - Math.exp(-lam * dt)); }
+    function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+    function easeInOutQuad(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
+
+    function updateCameraAndPOV(dt) {
+      const safeDt = Math.min(dt, 0.05); state.fxTime += safeDt;
+      let simDt = safeDt;
+      if (state.hitStopTimer > 0) { state.hitStopTimer = Math.max(0, state.hitStopTimer - safeDt); simDt = safeDt * 0.05; }
+      state.time += simDt;
+
+      state.perfectDodgeFlash = Math.max(0, state.perfectDodgeFlash - safeDt * 2.8);
+      state.impactFlash = Math.max(0, state.impactFlash - safeDt * 4.5);
+      state.damageFlash = Math.max(0, state.damageFlash - safeDt * 2.6);
+      state.shakeIntensity = damp(state.shakeIntensity, 0, state.shakeDecay, safeDt);
+      state._recoilZ = damp(state._recoilZ, 0, 14, safeDt);
+      state._recoilRoll = damp(state._recoilRoll, 0, 12, safeDt);
+      state._recoilPitch = damp(state._recoilPitch, 0, 12, safeDt);
+
+      const idleF = state.dodgeType || state.punchType ? 0.15 : 1.0;
+      let dx = Math.cos(state.time * 1.4) * 0.010 * idleF, dy = Math.sin(state.time * 2.8) * 0.012 * idleF;
+      let dz = 0, lookX = 0, lookY = CAM_NEUTRAL_LOOK.y, lookZ = CAM_NEUTRAL_LOOK.z, targetRoll = 0, targetFov = 60, dodgeEnv = 0;
+
+      if (state.dodgeType) {
+        state.dodgeElapsed += simDt;
+        const rawU = state.dodgeElapsed / state.dodgeDuration;
+        const u = (state.phase === 'counter_window' && rawU > 0.65) ? Math.min(0.72, rawU) : Math.min(1, rawU);
+        if (state.dodgeType === 'roll') {
+          dodgeEnv = Math.sin(u * Math.PI); const deepCurve = Math.pow(dodgeEnv, 0.72), dir = state.rollDir || 1;
+          dx += -0.44 * dir * Math.sin(u * Math.PI * 2); dy += -0.66 * deepCurve; dz += -0.22 * deepCurve;
+          targetRoll += 0.16 * dir * Math.sin(u * Math.PI * 2); targetFov += 5.5 * deepCurve;
+          lookX = dx * 0.20; lookY = CAM_NEUTRAL_LOOK.y + 0.08 * deepCurve;
+        } else if (state.dodgeType === 'slip_left' || state.dodgeType === 'slip_right') {
+          const side = state.dodgeType === 'slip_left' ? -1 : 1; dodgeEnv = Math.pow(Math.sin(u * Math.PI), 0.76);
+          dx += 0.48 * side * dodgeEnv; dy += -0.18 * dodgeEnv; dz += -0.08 * dodgeEnv;
+          targetRoll += -0.20 * side * dodgeEnv; targetFov += 3.8 * dodgeEnv; lookX = dx * 0.25;
+        }
+        if (rawU >= 1 && state.phase !== 'counter_window') { state.dodgeType = null; state.dodgeElapsed = 0; }
+      }
+
+      const leftPose = { pos: [...GUARD_LEFT.pos], rot: [...GUARD_LEFT.rot] }, rightPose = { pos: [...GUARD_RIGHT.pos], rot: [...GUARD_RIGHT.rot] };
+      if (dodgeEnv > 0.001) {
+        leftPose.pos[0] = THREE.MathUtils.lerp(leftPose.pos[0], -0.16, dodgeEnv); leftPose.pos[1] = THREE.MathUtils.lerp(leftPose.pos[1], -0.14, dodgeEnv); leftPose.pos[2] = THREE.MathUtils.lerp(leftPose.pos[2], -0.36, dodgeEnv);
+        leftPose.rot[0] += 0.28 * dodgeEnv; leftPose.rot[1] -= 0.32 * dodgeEnv;
+        rightPose.pos[0] = THREE.MathUtils.lerp(rightPose.pos[0], 0.16, dodgeEnv); rightPose.pos[1] = THREE.MathUtils.lerp(rightPose.pos[1], -0.14, dodgeEnv); rightPose.pos[2] = THREE.MathUtils.lerp(rightPose.pos[2], -0.36, dodgeEnv);
+        rightPose.rot[0] += 0.28 * dodgeEnv; rightPose.rot[1] += 0.32 * dodgeEnv;
+      }
+
+      if (state.punchType) {
+        state.punchElapsed += simDt;
+        const p = Math.min(1, state.punchElapsed / state.punchDuration);
+        let wind = 0, ext = 0;
+        if (p < 0.16) wind = easeInOutQuad(p / 0.16);
+        else if (p < 0.44) { const t = (p - 0.16) / 0.28; wind = 1 - t; ext = easeOutCubic(t); }
+        else ext = 1 - easeInOutQuad((p - 0.44) / 0.56);
+        const tuck = (pose, s) => { pose.pos[0] = THREE.MathUtils.lerp(pose.pos[0], 0.17 * s, ext); pose.pos[1] = THREE.MathUtils.lerp(pose.pos[1], -0.15, ext); pose.pos[2] = THREE.MathUtils.lerp(pose.pos[2], -0.38, ext); };
+
+        if (state.punchType === 'jab') { leftPose.pos[0] += 0.24 * ext; leftPose.pos[1] += 0.18 * ext; leftPose.pos[2] += 0.05 * wind - 0.68 * ext; leftPose.rot[0] -= 0.18 * ext; leftPose.rot[2] -= 1.25 * ext; tuck(rightPose, 1); dz -= 0.04 * ext; targetRoll -= 0.03 * ext; targetFov += 2.0 * ext; }
+        else if (state.punchType === 'cross') { rightPose.pos[0] += 0.05 * wind - 0.26 * ext; rightPose.pos[1] += 0.19 * ext; rightPose.pos[2] += 0.10 * wind - 0.82 * ext; rightPose.rot[0] -= 0.22 * ext; rightPose.rot[2] += 1.35 * ext; tuck(leftPose, -1); dx -= 0.08 * ext; dz -= 0.10 * ext; targetRoll += 0.07 * ext; targetFov += 4.0 * ext; }
+        else if (state.punchType === 'overhand') { const aY = Math.sin(ext * Math.PI) * 0.24, aX = Math.sin(ext * Math.PI) * 0.18; rightPose.pos[0] += 0.14 * wind + aX - 0.28 * ext; rightPose.pos[1] += -0.06 * wind + aY + 0.14 * ext; rightPose.pos[2] += 0.12 * wind - 0.76 * ext; rightPose.rot[0] -= 0.55 * ext; rightPose.rot[2] += 1.55 * ext; tuck(leftPose, -1); dx -= 0.16 * ext; dy -= 0.10 * ext; dz -= 0.11 * ext; targetRoll += 0.12 * ext; targetFov += 5.0 * ext; }
+        else if (state.punchType === 'body_hook') { const aX = -Math.sin(ext * Math.PI) * 0.22; leftPose.pos[0] += -0.16 * wind + aX + 0.30 * ext; leftPose.pos[1] += -0.14 * wind - 0.06 * ext; leftPose.pos[2] += 0.06 * wind - 0.62 * ext; leftPose.rot[1] += 1.05 * ext; leftPose.rot[2] -= 0.45 * ext; tuck(rightPose, 1); dx -= 0.10 * ext; dy -= 0.18 * ext; dz -= 0.09 * ext; targetRoll -= 0.08 * ext; targetFov += 3.5 * ext; }
+        else if (state.punchType === 'uppercut') { const dY = -0.26 * wind - 0.18 * Math.sin((1 - ext) * Math.PI * 0.5) * (p < 0.44 ? 1 : 0); rightPose.pos[0] += 0.06 * wind - 0.22 * ext; rightPose.pos[1] += dY + 0.32 * ext; rightPose.pos[2] += 0.06 * wind - 0.58 * ext; rightPose.rot[0] += 1.05 * ext; rightPose.rot[2] -= 0.40 * ext; tuck(leftPose, -1); dy += -0.12 * wind + 0.07 * ext; dz -= 0.07 * ext; lookY += 0.08 * ext; targetRoll += 0.06 * ext; targetFov += 4.0 * ext; }
+        else if (state.punchType === 'left_hook') { const sX = -Math.sin(ext * Math.PI) * 0.26; leftPose.pos[0] += -0.20 * wind + sX + 0.42 * ext; leftPose.pos[1] += 0.18 * ext; leftPose.pos[2] += 0.06 * wind - 0.56 * ext; leftPose.rot[1] += 1.30 * ext; leftPose.rot[2] -= 1.45 * ext; tuck(rightPose, 1); dx += 0.08 * ext; dz -= 0.07 * ext; targetRoll -= 0.10 * ext; targetFov += 4.5 * ext; }
+        if (p >= 1) { state.punchType = null; state.punchElapsed = 0; }
+      }
+
+      const camLam = state.dodgeType ? 22 : 16;
+      _targetPos.set(CAM_NEUTRAL_POS.x + dx, CAM_NEUTRAL_POS.y + dy, CAM_NEUTRAL_POS.z + dz + state._recoilZ);
+      _targetLook.set(lookX, lookY + state._recoilPitch, lookZ);
+      state._camPos.x = damp(state._camPos.x, _targetPos.x, camLam, safeDt); state._camPos.y = damp(state._camPos.y, _targetPos.y, camLam, safeDt); state._camPos.z = damp(state._camPos.z, _targetPos.z, camLam, safeDt);
+      state._lookAt.x = damp(state._lookAt.x, _targetLook.x, camLam, safeDt); state._lookAt.y = damp(state._lookAt.y, _targetLook.y, camLam, safeDt); state._lookAt.z = damp(state._lookAt.z, _targetLook.z, camLam, safeDt);
+      state._camRoll = damp(state._camRoll, targetRoll + state._recoilRoll, 18, safeDt); state._fov = damp(state._fov, targetFov, 16, safeDt);
+
+      camera.position.set(state._camPos.x + (Math.random() - 0.5) * 2 * state.shakeIntensity, state._camPos.y + (Math.random() - 0.5) * 2 * state.shakeIntensity, state._camPos.z);
+      camera.lookAt(state._lookAt); camera.rotateZ(state._camRoll);
+      if (Math.abs(camera.fov - state._fov) > 0.01) { camera.fov = state._fov; camera.updateProjectionMatrix(); }
+
+      const applyG = (m, p) => { m.position.set(damp(m.position.x, p.pos[0], 28, safeDt), damp(m.position.y, p.pos[1], 28, safeDt), damp(m.position.z, p.pos[2], 28, safeDt)); m.rotation.set(damp(m.rotation.x, p.rot[0], 28, safeDt), damp(m.rotation.y, p.rot[1], 28, safeDt), damp(m.rotation.z, p.rot[2], 28, safeDt)); };
+      applyG(povGloves.left, leftPose); applyG(povGloves.right, rightPose);
+      return simDt;
+    }
+
+    function renderFX2D(w, h) {
+      fxCtx.clearRect(0, 0, w, h);
+      const dodgeP = state.dodgeType ? Math.min(1, state.dodgeElapsed / state.dodgeDuration) : 0, dodgeA = state.dodgeType ? Math.sin(dodgeP * Math.PI) : 0;
+      if (state.dodgeType === 'roll' && dodgeA > 0.05) {
+        const dir = state.rollDir || 1; fxCtx.save();
+        const topG = fxCtx.createLinearGradient(0, 0, 0, h * 0.28); topG.addColorStop(0, `rgba(10,18,35,${0.42 * dodgeA})`); topG.addColorStop(1, 'rgba(10,18,35,0)');
+        fxCtx.fillStyle = topG; fxCtx.fillRect(0, 0, w, h * 0.28);
+        for (let i = 0; i < 18; i++) {
+          const seed = (i * 73.13) % 1, off = ((state.fxTime * (1.6 + seed * 1.4) + seed) % 1);
+          const x0 = dir > 0 ? (off * 1.4 - 0.2) * w : (1.2 - off * 1.4) * w, len = (0.18 + seed * 0.24) * w, y = (0.03 + (i / 18) * 0.22) * h;
+          fxCtx.strokeStyle = `rgba(220,240,255,${(0.25 + seed * 0.55) * dodgeA})`; fxCtx.lineWidth = 1.5 + seed * 3.0; fxCtx.lineCap = 'round';
+          fxCtx.beginPath(); fxCtx.moveTo(x0, y); fxCtx.quadraticCurveTo(x0 + dir * len * 0.5, y - (18 + seed * 22), x0 + dir * len, y + 6); fxCtx.stroke();
+        }
+        fxCtx.restore();
+      }
+      if ((state.dodgeType === 'slip_left' || state.dodgeType === 'slip_right') && dodgeA > 0.05) {
+        const isR = state.dodgeType === 'slip_left', edgeX = isR ? w : 0, inw = isR ? -1 : 1; fxCtx.save();
+        const sg = fxCtx.createLinearGradient(edgeX, 0, edgeX + inw * w * 0.26, 0); sg.addColorStop(0, `rgba(180,225,255,${0.28 * dodgeA})`); sg.addColorStop(1, 'rgba(180,225,255,0)');
+        fxCtx.fillStyle = sg; fxCtx.fillRect(isR ? w * 0.74 : 0, 0, w * 0.26, h);
+        for (let i = 0; i < 14; i++) {
+          const seed = (i * 41.7) % 1, y = (0.12 + (i / 14) * 0.76) * h, len = (0.12 + seed * 0.16) * w, jit = Math.sin(state.fxTime * 35 + i) * 14;
+          fxCtx.strokeStyle = `rgba(235,248,255,${(0.28 + seed * 0.55) * dodgeA})`; fxCtx.lineWidth = 1.5 + seed * 2.8; fxCtx.lineCap = 'round';
+          fxCtx.beginPath(); fxCtx.moveTo(edgeX, y + jit); fxCtx.lineTo(edgeX + inw * len, y + (y - h * 0.5) * 0.18 + jit); fxCtx.stroke();
+        }
+        fxCtx.restore();
+      }
+      if (state.perfectDodgeFlash > 0.01) { const a = state.perfectDodgeFlash, rad = fxCtx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.35, w * 0.5, h * 0.5, Math.max(w, h) * 0.65); rad.addColorStop(0, 'rgba(0,230,255,0)'); rad.addColorStop(1, `rgba(0,220,255,${0.38 * a})`); fxCtx.fillStyle = rad; fxCtx.fillRect(0, 0, w, h); }
+      if (state.impactFlash > 0.01) {
+        const a = state.impactFlash; fxCtx.fillStyle = state.isHeavyImpact ? `rgba(255,238,190,${0.22 * a})` : `rgba(255,255,255,${0.12 * a})`; fxCtx.fillRect(0, 0, w, h);
+        if (state.isHeavyImpact) {
+          const cx = w * 0.5, cy = h * 0.5, maxR = Math.hypot(cx, cy); fxCtx.strokeStyle = `rgba(255,245,210,${0.55 * a})`;
+          for (let i = 0; i < 24; i++) { const ang = (i / 24) * Math.PI * 2, inR = maxR * (0.58 + ((i * 19) % 10) * 0.02); fxCtx.lineWidth = 1.5 + (i % 3); fxCtx.beginPath(); fxCtx.moveTo(cx + Math.cos(ang) * inR, cy + Math.sin(ang) * inR); fxCtx.lineTo(cx + Math.cos(ang) * maxR, cy + Math.sin(ang) * maxR); fxCtx.stroke(); }
+        }
+      }
+      if (state.damageFlash > 0.01) { const a = state.damageFlash, grad = fxCtx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.25, w * 0.5, h * 0.5, Math.max(w, h) * 0.68); grad.addColorStop(0, 'rgba(220,20,30,0)'); grad.addColorStop(1, `rgba(220,20,30,${0.65 * a})`); fxCtx.fillStyle = grad; fxCtx.fillRect(0, 0, w, h); }
+      if (state.impactRing > 0) { fxCtx.save(); fxCtx.strokeStyle = `rgba(251,191,36,${state.impactRing * 0.9})`; fxCtx.lineWidth = 6 * state.impactRing; fxCtx.beginPath(); fxCtx.arc(w * 0.5, h * 0.42, (1 - state.impactRing) * 150 + 25, 0, Math.PI * 2); fxCtx.stroke(); fxCtx.restore(); }
+      state.particles.forEach(p => { fxCtx.globalAlpha = Math.max(0, p.life / p.maxLife); fxCtx.fillStyle = p.color; fxCtx.beginPath(); fxCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2); fxCtx.fill(); }); fxCtx.globalAlpha = 1;
+      state.floatingTexts.forEach(ft => { fxCtx.save(); fxCtx.globalAlpha = Math.max(0, ft.life / ft.maxLife); fxCtx.font = '900 24px "Noto Sans Thai", Inter, sans-serif'; fxCtx.textAlign = 'center'; fxCtx.lineWidth = 5; fxCtx.strokeStyle = 'rgba(7,11,20,0.92)'; fxCtx.strokeText(ft.text, ft.x, ft.y); fxCtx.fillStyle = ft.color; fxCtx.fillText(ft.text, ft.x, ft.y); fxCtx.restore(); });
+    }
+
+    function updateHud() {
+      playerHpBar.style.width = `${Math.max(0, state.playerHp)}%`; playerHpText.textContent = state.mode === 'endless' ? `❤️ ${state.lives}` : `${Math.max(0, state.playerHp)}`;
+      oppHpBar.style.width = `${Math.max(0, state.oppHp)}%`; oppHpText.textContent = state.mode === 'sparring' ? `${Math.max(0, state.oppHp)}` : '∞';
+      streakText.textContent = `🔥 x${state.streak}`; scoreText.textContent = `${state.score} PTS`;
+    }
+    function clearButtonHints() { actionButtons.forEach(b => b.classList.remove('hint-pulse-evade', 'hint-pulse-punch')); }
+    function applyButtonHints() {
+      clearButtonHints(); if (!state.hintsEnabled || !state.scenario || state.screen !== 'playing') return;
+      const sc = state.scenario; let targets = [];
+      if (state.phase === 'telegraph') targets = sc.type === 'guard' ? sc.accepts : [sc.evadeFirst, ...(sc.directCounter || [])];
+      else if (state.phase === 'counter_window') targets = sc.afterEvadeAccepts;
+      actionButtons.forEach(btn => { if (targets.includes(btn.dataset.action)) btn.classList.add(['slip_left', 'slip_right', 'roll'].includes(btn.dataset.action) ? 'hint-pulse-evade' : 'hint-pulse-punch'); });
+    }
+    function showCoachFeedback(kind, title, desc) {
+      coachTitle.textContent = title; coachDesc.textContent = desc;
+      coachTitle.className = kind === 'good' ? 'text-[11px] sm:text-xs font-extrabold text-emerald-400' : kind === 'evade' ? 'text-[11px] sm:text-xs font-extrabold text-cyan-300' : 'text-[11px] sm:text-xs font-extrabold text-rose-400';
+      coachToast.style.opacity = '1';
+    }
+    function spawnParticles(x, y, color, count = 20) { for (let i = 0; i < count; i++) { const a = Math.random() * Math.PI * 2, s = 90 + Math.random() * 260; state.particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 45, size: 3 + Math.random() * 4.5, color, life: 0.45 + Math.random() * 0.3, maxLife: 0.75 }); } }
+    function spawnFloatingText(text, color = '#fbbf24') { state.floatingTexts.push({ text, color, x: fxCanvas.clientWidth / 2, y: fxCanvas.clientHeight * 0.30, vy: -54, life: 0.95, maxLife: 0.95 }); }
+    function startGame(mode) {
+      SoundFX.init(); SoundFX.playBell();
+      Object.assign(state, { screen: 'playing', mode, playerHp: 100, oppHp: 100, lives: 3, score: 0, streak: 0, maxStreak: 0, attempts: 0, hits: 0, rtSamples: [], dodgeType: null, punchType: null, lastScenarioId: null, phase: 'idle', phaseTimer: 0.45 });
+      modeBadge.textContent = mode === 'drill' ? 'ฝึกซ้อม' : (mode === 'sparring' ? 'ชกจริง KO' : 'ไร้ขีดจำกัด');
+      rtBadge.textContent = 'RT: -- ms'; coachToast.style.opacity = '0';
+      titleOverlay.classList.add('hidden'); resultOverlay.classList.add('hidden');
+      hudOverlay.classList.remove('hidden'); onScreenControls.classList.remove('hidden'); btnMenu.classList.remove('hidden'); updateHud();
+    }
+    function pickNextScenario() {
+      const pool = SCENARIOS.filter(s => s.id !== state.lastScenarioId), sc = pool[Math.floor(Math.random() * pool.length)];
+      Object.assign(state, { scenario: sc, lastScenarioId: sc.id, evadedCurrent: false, oppAttackProgress: 0, dodgeType: null, dodgeElapsed: 0, phase: 'telegraph', scenarioStartMs: performance.now() });
+      const sf = state.mode === 'drill' ? 1.0 : Math.max(0.58, 1.0 - state.streak * 0.035);
+      state.phaseDuration = (state.mode === 'drill' ? 3.5 : (sc.type === 'attack' ? 1.75 : 2.15)) * sf; state.phaseTimer = state.phaseDuration;
+      situationIcon.textContent = sc.type === 'guard' ? '🛡️' : '⚠️'; situationTitle.textContent = sc.title;
+      situationSub.textContent = state.hintsEnabled ? sc.sub : (sc.type === 'guard' ? 'อ่านการ์ดแล้วออกหมัดเจาะ!' : 'อ่านหมัดแล้วหลบ/สวนทันที!'); applyButtonHints();
+    }
+    function triggerPlayerAction(action) {
+      if (state.screen !== 'playing' || (state.phase !== 'telegraph' && state.phase !== 'counter_window')) return;
+      SoundFX.init();
+      const btn = actionButtons.find(b => b.dataset.action === action); if (btn) { btn.classList.add('pressed'); setTimeout(() => btn.classList.remove('pressed'), 120); }
+      const isEvade = ['slip_left', 'slip_right', 'roll'].includes(action);
+      if (isEvade) { state.dodgeType = action; state.dodgeElapsed = 0; state.dodgeDuration = action === 'roll' ? 0.50 : 0.38; state.rollDir = (state.scenario && state.scenario.id === 'incoming_haymaker') ? -1 : 1; SoundFX.playWhoosh(action === 'roll' ? 0.78 : 1.18); }
+      else { const durs = { jab: 0.28, cross: 0.36, overhand: 0.42, body_hook: 0.36, uppercut: 0.36, left_hook: 0.34 }; state.punchType = action; state.punchElapsed = 0; state.punchDuration = durs[action] || 0.34; SoundFX.playWhoosh(1.32); }
+      const sc = state.scenario;
+      if (state.phase === 'counter_window') { if (isEvade) return; state.attempts++; if (sc.afterEvadeAccepts.includes(action)) handleCleanHit(sc, true); else handleBlockedOrWrong(sc, `หลบสวยแล้ว! จังหวะนี้ควรสวนด้วย ${sc.afterEvadeAccepts.map(a => ACTION_LABELS[a]).join(' / ')}`); return; }
+      if (sc.type === 'guard') {
+        if (isEvade) { spawnFloatingText('คู่ต่อสู้ตั้งการ์ดอยู่ — คลิกหมัดเลย!', '#38bdf8'); return; }
+        state.attempts++; if (sc.accepts.includes(action)) handleCleanHit(sc, false); else if (sc.partial && sc.partial.includes(action)) handleCleanHit(sc, false, true); else handleBlockedOrWrong(sc, sc.failTip);
+      } else {
+        if (sc.evadeFirst && action === sc.evadeFirst) {
+          const rt = Math.max(120, Math.round(performance.now() - state.scenarioStartMs)); state.rtSamples.push(rt); rtBadge.textContent = `RT: ${rt} ms`;
+          state.evadedCurrent = true; state.phase = 'counter_window'; state.phaseDuration = state.mode === 'drill' ? 2.2 : 1.35; state.phaseTimer = state.phaseDuration; state.oppAttackProgress = 1.0; state.perfectDodgeFlash = 1.0;
+          spawnFloatingText(action === 'roll' ? `มุดพ้น! (${rt} ms) สวนเลย!` : `สลิปพ้น! (${rt} ms) สวนเลย!`, '#22d3ee');
+          situationIcon.textContent = '⚡'; situationTitle.textContent = 'หลบพ้นเต็มๆ! ช่องว่างเปิดแล้ว!'; situationSub.textContent = 'คลิกหมัดสวนกลับทันที!';
+          showCoachFeedback('evade', `หลบ ${sc.badge} พ้นใน ${rt} ms!`, `สวนกลับด้วย ${sc.afterEvadeAccepts.map(a => ACTION_LABELS[a]).join(' หรือ ')}!`); applyButtonHints(); return;
+        }
+        if (sc.directCounter && sc.directCounter.includes(action)) { state.attempts++; handleCleanHit(sc, true); return; }
+        state.attempts++; handlePlayerHit(sc, sc.failTip);
+      }
+    }
+    function handleCleanHit(sc, isCounter, isPartial = false) {
+      const rt = Math.max(120, Math.round(performance.now() - state.scenarioStartMs));
+      if (!state.evadedCurrent) { state.rtSamples.push(rt); rtBadge.textContent = `RT: ${rt} ms`; }
+      state.hits++; state.streak++; if (state.streak > state.maxStreak) state.maxStreak = state.streak;
+      const dmg = isPartial ? 10 : (isCounter ? 20 : 15), pts = (isPartial ? 80 : (isCounter ? 180 : 120)) + state.streak * 20; state.score += pts;
+      if (state.mode === 'sparring') state.oppHp = Math.max(0, state.oppHp - dmg);
+      else if (state.mode === 'drill') { state.oppHp = Math.max(10, state.oppHp - Math.round(dmg * 0.6)); if (state.oppHp <= 10) state.oppHp = 100; }
+      SoundFX.playHit(true); state.isHeavyImpact = isCounter || !isPartial; state.hitStopTimer = isCounter ? 0.085 : 0.055; state.shakeIntensity = isCounter ? 0.045 : 0.026;
+      state.impactFlash = isCounter ? 1.0 : 0.72; state._recoilZ = -0.045; state.impactRing = 1.0; state.oppHurt = 1.0; state.oppHurtDir = Math.random() < 0.5 ? -1 : 1; state.dodgeType = null;
+      spawnParticles(fxCanvas.clientWidth / 2, fxCanvas.clientHeight * 0.42, isCounter ? '#fbbf24' : '#22d3ee', isCounter ? 28 : 18);
+      spawnFloatingText(isCounter ? `PERFECT COUNTER! +${pts}` : (isPartial ? `GOOD HIT! +${pts}` : `GUARD BROKEN! +${pts}`), isCounter ? '#fbbf24' : '#34d399');
+      showCoachFeedback('good', `${sc.successTitle} (${sc.emiNote})`, `${sc.successTip} [${sc.source}]`); clearButtonHints(); updateHud();
+      if (state.mode === 'sparring' && state.oppHp <= 0) { setTimeout(() => endGame(true), 550); state.phase = 'resolve'; state.phaseTimer = 99; return; }
+      state.phase = 'resolve'; state.phaseDuration = state.mode === 'drill' ? 1.55 : 0.95; state.phaseTimer = state.phaseDuration;
+    }
+    function handleBlockedOrWrong(sc, tip) {
+      SoundFX.playBlock(); state.streak = 0; state.shakeIntensity = 0.02; state.dodgeType = null;
+      if (state.mode === 'sparring') state.playerHp = Math.max(0, state.playerHp - 10); if (state.mode === 'endless') state.lives = Math.max(0, state.lives - 1);
+      spawnFloatingText('ติดการ์ด / ผิดจังหวะ!', '#fb7185'); showCoachFeedback('bad', 'ยังแก้ทางไม่ถูก!', tip); clearButtonHints(); updateHud();
+      if ((state.mode === 'sparring' && state.playerHp <= 0) || (state.mode === 'endless' && state.lives <= 0)) { setTimeout(() => endGame(false), 500); state.phase = 'resolve'; state.phaseTimer = 99; return; }
+      state.phase = 'resolve'; state.phaseDuration = state.mode === 'drill' ? 1.7 : 1.0; state.phaseTimer = state.phaseDuration;
+    }
+    function handlePlayerHit(sc, tip) {
+      SoundFX.playHit(true); state.streak = 0; state.hitStopTimer = 0.06; state.shakeIntensity = 0.055; state.damageFlash = 1.0;
+      state._recoilZ = 0.10; state._recoilRoll = (Math.random() > 0.5 ? 1 : -1) * 0.16; state._recoilPitch = 0.08; state.dodgeType = null;
+      if (state.mode === 'sparring') state.playerHp = Math.max(0, state.playerHp - 20); if (state.mode === 'endless') state.lives = Math.max(0, state.lives - 1);
+      spawnFloatingText('โดนสวนเต็มหน้า!', '#f43f5e'); showCoachFeedback('bad', 'หลบไม่ทัน!', tip); clearButtonHints(); updateHud();
+      if ((state.mode === 'sparring' && state.playerHp <= 0) || (state.mode === 'endless' && state.lives <= 0)) { setTimeout(() => endGame(false), 500); state.phase = 'resolve'; state.phaseTimer = 99; return; }
+      state.phase = 'resolve'; state.phaseDuration = state.mode === 'drill' ? 1.7 : 1.0; state.phaseTimer = state.phaseDuration;
+    }
+    function endGame(won) {
+      state.screen = 'gameover'; SoundFX.playBell(); onScreenControls.classList.add('hidden'); resultOverlay.classList.remove('hidden');
+      document.getElementById('resultBadge').textContent = won ? '🏆' : '🥊'; document.getElementById('resultTitle').textContent = won ? 'KNOCKOUT VICTORY!' : 'จบยก — ลองแก้มือใหม่!';
+      document.getElementById('resultSub').textContent = won ? 'คุณอ่านการ์ด มุดหลบ และสวนหมัดได้เฉียบคมระดับโปร!' : 'ลองฝึกโหมดแก้ทางพร้อมคำใบ้ เพื่อจับจังหวะมุดและสลิปให้แม่นขึ้นครับ';
+      document.getElementById('resScore').textContent = state.score; document.getElementById('resStreak').textContent = `x${state.maxStreak}`;
+      const avg = state.rtSamples.length ? Math.round(state.rtSamples.reduce((a, b) => a + b, 0) / state.rtSamples.length) : 0; document.getElementById('resRt').textContent = avg ? `${avg} ms` : '-- ms';
+    }
+    function returnToMenu() {
+      Object.assign(state, { screen: 'title', scenario: null, dodgeType: null, punchType: null });
+      titleOverlay.classList.remove('hidden'); hudOverlay.classList.add('hidden'); onScreenControls.classList.add('hidden'); resultOverlay.classList.add('hidden'); btnMenu.classList.add('hidden'); clearButtonHints();
+    }
+
+    function handleResize() {
+      const w = arenaWrap.clientWidth || window.innerWidth, h = arenaWrap.clientHeight || (window.innerHeight - 48);
+      renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2); fxCanvas.width = Math.floor(w * dpr); fxCanvas.height = Math.floor(h * dpr); fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', handleResize); handleResize();
+
+    const _shL = new THREE.Vector3(), _shR = new THREE.Vector3(), _hL = new THREE.Vector3(), _hR = new THREE.Vector3();
+    const _poleL = new THREE.Vector3(0.65, -0.75, -0.25), _poleR = new THREE.Vector3(-0.65, -0.75, -0.25);
+
+    let lastTime = 0;
+    function animate(now) {
+      requestAnimationFrame(animate);
+      if (!lastTime) lastTime = now;
+      const dt = Math.min(0.05, (now - lastTime) / 1000); lastTime = now;
+      const simDt = updateCameraAndPOV(dt);
+      state.oppHurt = Math.max(0, state.oppHurt - simDt * 3.0); state.impactRing = Math.max(0, state.impactRing - dt * 3.8);
+      for (const b of heavyBags) { b.piv.rotation.z = Math.sin(state.time * 0.85 + b.phase) * 0.025; b.piv.rotation.x = Math.cos(state.time * 0.65 + b.phase) * 0.015; }
+
+      if (state.screen === 'playing') {
+        state.phaseTimer -= simDt;
+        if (state.phase === 'telegraph' && state.scenario) {
+          const pct = Math.max(0, Math.min(1, state.phaseTimer / state.phaseDuration));
+          timerBar.style.width = (pct * 100) + '%'; timerBar.className = pct < 0.35 ? 'h-full bg-rose-500 transition-none' : 'h-full bg-amber-400 transition-none';
+          if (state.scenario.type === 'attack') state.oppAttackProgress = Math.min(1, 1 - pct);
+          if (state.phaseTimer <= 0) { state.attempts++; if (state.scenario.type === 'attack') handlePlayerHit(state.scenario, state.scenario.failTip); else handleBlockedOrWrong(state.scenario, 'ช้าไปนิด! — ' + state.scenario.failTip); }
+        } else if (state.phase === 'counter_window') {
+          const pct = Math.max(0, Math.min(1, state.phaseTimer / state.phaseDuration)); timerBar.style.width = (pct * 100) + '%'; timerBar.className = 'h-full bg-cyan-400 transition-none';
+          if (state.phaseTimer <= 0) { spawnFloatingText('หลบพ้น (แต่สวนไม่ทัน)', '#94a3b8'); state.dodgeType = null; clearButtonHints(); state.phase = 'resolve'; state.phaseTimer = 0.65; }
+        } else if (state.phase === 'idle' || state.phase === 'resolve') {
+          timerBar.style.width = '100%'; timerBar.className = 'h-full bg-slate-600 transition-none'; if (state.phaseTimer <= 0) pickNextScenario();
+        }
+      }
+
+      const scId = state.screen === 'title' ? 'title_philly' : (state.scenario ? state.scenario.id : 'idle');
+      const tp = getTargetPose3D(scId, state.oppAttackProgress), lk = Math.min(1, simDt * 14);
+      for (const k in currentPose) currentPose[k] += (tp[k] - currentPose[k]) * lk;
+
+      opp.root.position.set(currentPose.rootX + state.oppHurt * state.oppHurtDir * 0.08, 0, currentPose.rootZ - state.oppHurt * 0.10);
+      opp.hips.position.y = 0.98 + currentPose.crouchY + Math.sin(state.time * 3.4) * 0.015;
+      opp.torso.rotation.set(-state.oppHurt * 0.22, currentPose.torsoYaw, 0);
+      opp.head.rotation.set(-state.oppHurt * 0.32, -currentPose.torsoYaw * 0.75 + state.oppHurt * state.oppHurtDir * 0.35, 0);
+      opp.shLeftGroup.position.y = currentPose.shLY; opp.shRightGroup.position.y = currentPose.shRY;
+      opp.visorLeds.forEach(m => m.color.setHex(state.oppHurt > 0.25 ? 0xef4444 : 0x38bdf8));
+
+      _shL.set(0.265, currentPose.shLY, 0.01); _shR.set(-0.265, currentPose.shRY, 0.01);
+      _hL.set(currentPose.lhX, currentPose.lhY, currentPose.lhZ); _hR.set(currentPose.rhX, currentPose.rhY, currentPose.rhZ);
+      updateArmIK(opp.leftArm, _shL, _hL, _poleL); updateArmIK(opp.rightArm, _shR, _hR, _poleR);
+
+      const showWeak = state.screen === 'playing' && state.hintsEnabled && state.phase === 'telegraph' && state.scenario && state.scenario.type === 'guard';
+      opp.weakRing.visible = !!showWeak;
+      if (showWeak) { const ps = 1 + 0.15 * Math.sin(state.time * 10); opp.weakRing.scale.set(ps, ps, 1); const wz = state.scenario.weakZone; opp.weakRing.position.set(wz === 'top_right_head' ? 0.11 : (wz === 'liver' ? -0.08 : 0), wz === 'top_right_head' ? 0.80 : (wz === 'liver' ? 0.20 : (wz === 'chin_under' ? 0.62 : 0.68)), 0.21); }
+      const showWarn = state.screen === 'playing' && state.phase === 'telegraph' && state.scenario && state.scenario.type === 'attack';
+      opp.warnRing.visible = !!showWarn;
+      if (showWarn) { const ps = 1 + 0.18 * Math.sin(state.time * 16); opp.warnRing.scale.set(ps, ps, 1); opp.warnRing.position.copy((scId === 'incoming_jab' || scId === 'incoming_hook') ? _hL : _hR); opp.warnRing.position.z += 0.12; }
+
+      for (let i = state.particles.length - 1; i >= 0; i--) { const p = state.particles[i]; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 380 * dt; p.life -= dt; if (p.life <= 0) state.particles.splice(i, 1); }
+      for (let i = state.floatingTexts.length - 1; i >= 0; i--) { const f = state.floatingTexts[i]; f.y += f.vy * dt; f.life -= dt; if (f.life <= 0) state.floatingTexts.splice(i, 1); }
+
+      renderer.render(scene, camera); renderFX2D(arenaWrap.clientWidth, arenaWrap.clientHeight);
+    }
+    requestAnimationFrame(animate);
+
+    actionButtons.forEach(btn => btn.addEventListener('click', () => triggerPlayerAction(btn.dataset.action)));
+    const KEY_MAP = { a: 'slip_left', s: 'roll', d: 'slip_right', q: 'jab', w: 'cross', e: 'overhand', z: 'body_hook', x: 'uppercut', c: 'left_hook' };
+    window.addEventListener('keydown', e => { if (e.repeat) return; const act = KEY_MAP[e.key.toLowerCase()]; if (act) triggerPlayerAction(act); if (e.key === 'Escape') codexModal.classList.add('hidden'); });
+    document.getElementById('startDrill').addEventListener('click', () => startGame('drill'));
+    document.getElementById('startSparring').addEventListener('click', () => startGame('sparring'));
+    document.getElementById('startEndless').addEventListener('click', () => startGame('endless'));
+    document.getElementById('btnPlayAgain').addEventListener('click', () => startGame(state.mode));
+    document.getElementById('btnBackMenu').addEventListener('click', returnToMenu);
+    btnMenu.addEventListener('click', returnToMenu);
+    btnToggleHint.addEventListener('click', () => { state.hintsEnabled = !state.hintsEnabled; btnToggleHint.textContent = state.hintsEnabled ? '💡 คำใบ้: เปิด' : '💡 คำใบ้: ปิด'; applyButtonHints(); });
+    document.getElementById('btnCodex').addEventListener('click', () => codexModal.classList.remove('hidden'));
+    document.getElementById('btnCodexTitle').addEventListener('click', () => codexModal.classList.remove('hidden'));
+    document.getElementById('btnCloseCodex').addEventListener('click', () => codexModal.classList.add('hidden'));
+    document.getElementById('btnSound').addEventListener('click', e => { e.currentTarget.textContent = SoundFX.toggle() ? '🔊' : '🔇'; });
+  </script>
+</body>
+</html>
