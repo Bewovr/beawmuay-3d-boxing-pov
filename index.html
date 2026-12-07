@@ -18,11 +18,18 @@
     }
     .arena-vignette {
       pointer-events: none;
-      background: radial-gradient(circle at 50% 48%, rgba(0,0,0,0) 54%, rgba(6,10,20,0.62) 100%);
+      background: radial-gradient(circle at 50% 48%, rgba(0,0,0,0) 52%, rgba(6,10,20,0.64) 100%);
+      transition: opacity 0.15s ease;
+    }
+    .hit-blackout {
+      pointer-events: none;
+      background: radial-gradient(circle at 50% 50%, rgba(0,0,0,0.18) 25%, rgba(0,0,0,0.88) 100%);
+      opacity: 0;
+      transition: opacity 0.12s ease-out;
     }
     .low-hp-vignette {
       pointer-events: none;
-      background: radial-gradient(circle at 50% 50%, rgba(220,38,38,0) 48%, rgba(220,38,38,0.55) 100%);
+      background: radial-gradient(circle at 50% 50%, rgba(220,38,38,0) 42%, rgba(220,38,38,0.62) 100%);
       transition: opacity 0.25s ease;
     }
     .glass-panel {
@@ -91,7 +98,7 @@
         <h1 class="text-xs sm:text-sm font-black tracking-tight text-white leading-none">
           BEAWMUAY <span class="text-amber-400">3D VR COUNTER POV</span>
         </h1>
-        <p class="text-[10px] text-slate-300 hidden sm:block leading-tight mt-0.5">ฝึกอ่านไหล่-สะโพกจริง • นวมซ้ายฟ้า/ขวาแดง • สุ่มเจาะจุดอ่อนอัตโนมัติ</p>
+        <p class="text-[10px] text-slate-300 hidden sm:block leading-tight mt-0.5">หมัดพุ่งแรง 0.14 วิ • สโลว์โมชันตอนหลบพ้น • หมัดหลอก • อ่านไหล่-สะโพกจริง</p>
       </div>
     </div>
 
@@ -105,9 +112,10 @@
 
   <!-- FULL-SCREEN 3D VR ARENA -->
   <main id="arenaWrap" class="relative flex-1 w-full overflow-hidden bg-[#182133]">
-    <canvas id="glCanvas" class="block w-full h-full"></canvas>
+    <canvas id="glCanvas" class="block w-full h-full transition-[filter] duration-200"></canvas>
     <div class="arena-vignette absolute inset-0 z-[5]"></div>
-    <div id="lowHpVignette" class="low-hp-vignette absolute inset-0 z-[6] opacity-0"></div>
+    <div id="hitBlackout" class="hit-blackout absolute inset-0 z-[6]"></div>
+    <div id="lowHpVignette" class="low-hp-vignette absolute inset-0 z-[7] opacity-0"></div>
     <canvas id="fxCanvas" class="absolute inset-0 block w-full h-full pointer-events-none z-10"></canvas>
 
     <!-- IN-GAME HUD -->
@@ -122,7 +130,6 @@
           <div class="h-2 rounded-full bg-slate-900 overflow-hidden border border-slate-700">
             <div id="playerHpBar" class="h-full bg-gradient-to-r from-rose-600 to-rose-400 transition-all duration-200" style="width:100%"></div>
           </div>
-          <!-- Stamina bar -->
           <div class="h-1.5 mt-1 rounded-full bg-slate-900 overflow-hidden border border-slate-700/80">
             <div id="staminaBar" class="h-full bg-gradient-to-r from-amber-500 to-yellow-300 transition-all duration-100" style="width:100%"></div>
           </div>
@@ -238,7 +245,7 @@
     <div id="titleOverlay" class="absolute inset-0 z-20 flex flex-col justify-between p-4 sm:p-6 pointer-events-none">
       <div class="mx-auto mt-0.5 text-center">
         <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-950/80 border border-amber-400/50 text-amber-300 text-[11px] font-extrabold shadow-lg">
-          <span>🥊</span><span>นวมซ้ายสีฟ้า • นวมขวาสีส้มแดง • อ่านท่าจริง + สุ่มเจาะจุดอ่อน</span>
+          <span>🥊</span><span>หมัดพุ่งระเบิด 0.14 วิ • สโลว์โมชันตอนหลบพ้น • หมัดหลอกในโหมดชกจริง</span>
         </div>
         <h2 class="text-2xl sm:text-4xl font-black tracking-tight text-white drop-shadow-[0_4px_14px_rgba(0,0,0,0.95)] mt-1">
           COUNTER RING <span class="text-amber-400">3D POV</span>
@@ -249,15 +256,15 @@
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           <button id="startDrill" type="button" class="rounded-xl p-3 bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/55 text-left transition active:scale-95">
             <div class="text-sm font-black text-cyan-300">🎯 โหมดฝึกแก้ทาง</div>
-            <div class="text-[11px] text-slate-200 mt-0.5">มีเป้าจุดอ่อน + เฉลยเหตุผลทุกท่า + เน้นท่าที่ยังอ่อน</div>
+            <div class="text-[11px] text-slate-200 mt-0.5">ง้างนานให้อ่านทัน + เป้าจุดอ่อน + เฉลยเหตุผลทุกท่า</div>
           </button>
           <button id="startSparring" type="button" class="rounded-xl p-3 bg-rose-500/25 hover:bg-rose-500/35 border border-rose-400/60 text-left transition active:scale-95">
             <div class="text-sm font-black text-rose-300">👁 โหมดชกจริง (60 วิ)</div>
-            <div class="text-[11px] text-slate-200 mt-0.5">ซ่อนชื่อท่า! อ่านไหล่-สะโพกจริง มีสตามินา & ยกเวลา</div>
+            <div class="text-[11px] text-slate-200 mt-0.5">ซ่อนชื่อท่า! มีหมัดหลอก หลบพ้นเข้าสโลว์โมชัน</div>
           </button>
           <button id="startEndless" type="button" class="rounded-xl p-3 bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/55 text-left transition active:scale-95">
             <div class="text-sm font-black text-amber-300">⚡ โหมดไร้ขีดจำกัด</div>
-            <div class="text-[11px] text-slate-200 mt-0.5">ซ่อนชื่อท่า + เร่งสปีด + วัด Reaction Time (3 ชีวิต)</div>
+            <div class="text-[11px] text-slate-200 mt-0.5">ซ่อนชื่อท่า + หมัดหลอก + เร่งจังหวะ (3 ชีวิต)</div>
           </button>
         </div>
         <div class="flex items-center justify-between text-[11px] text-slate-300 mt-2.5 px-1">
@@ -288,7 +295,6 @@
           </div>
         </div>
 
-        <!-- 3 WEAKEST SCENARIOS REPORT -->
         <div class="rounded-2xl bg-slate-900/90 border border-slate-700/80 p-3 text-left mb-4">
           <div class="text-[11px] font-black text-amber-300 mb-2 flex items-center justify-between">
             <span>📊 3 ท่าที่ควรฝึกเพิ่ม (จากสถิติสะสม)</span>
@@ -341,11 +347,11 @@
       { id: 'peek_a_boo', type: 'guard', badge: 'PEEK-A-BOO', title: 'การ์ดก้มต่ำ Peek-a-Boo', sub: 'ก้มตัวโยกข้าง — เสยอัปเปอร์คัต (X) ขึ้นกลางคาง!', source: 'Basic boxing Tony & @Assiatoudufriche', emiNote: 'Intercept low center-line', accepts: ['uppercut'], partial: ['body_hook'], weakZone: 'chin_under', cueLabel: 'เสยอัปเปอร์คัต (X)', why: 'มือชิดหน้าและศอกชิดตัว เหลือช่องใต้คางตรงกลาง อัปเปอร์คัตเสยขึ้นตรงช่องนั้นพอดี' },
       { id: 'open_guard', type: 'guard', badge: 'OPEN / LOW GUARD', title: 'การ์ดตก เปิดคางโล่ง', sub: 'ยิงหมัดตรงขวา (W) หรือแย็บ (Q) เข้าปลายคางทันที!', source: 'expertboxing & Boxing Science', emiNote: 'Cross EMI 36.77%', accepts: ['cross', 'jab', 'overhand'], partial: ['left_hook'], weakZone: 'chin', cueLabel: 'ยิงตรงขวา (W)', why: 'คางไม่มีอะไรบัง หมัดตรงเป็นเส้นทางที่สั้นและเร็วที่สุด ส่งแรงปะทะเต็มที่' },
       { id: 'l_step_fatal', type: 'guard', badge: 'FATAL L-STEP', title: 'L-Step เสียฐาน (Fatal Point)', sub: 'จังหวะดึงเท้าฐานลอย — สวนหมัดตรง (W/Q)!', source: 'รีเซทจังหวะนรก L-step', emiNote: 'Punish Retraction Phase', accepts: ['cross', 'jab'], partial: ['left_hook'], weakZone: 'chin', cueLabel: 'ดักหมัดตรง (W/Q)', why: 'ตอนเขาก้าวรีเซ็ต น้ำหนักตัวค้างอยู่กลางทาง ยังป้องกันไม่ทัน หมัดตรงเข้าถึงก่อน' },
-      { id: 'incoming_jab', type: 'attack', badge: 'INCOMING JAB', title: 'แย็บซ้ายพุ่งตรง (นวมฟ้า)', sub: 'สลิปขวา (D) หลบพ้นหูซ้าย แล้วสวนข้ามไหล่!', source: 'The Complete Boxer & expertboxing', emiNote: 'Slip Right → Cross Counter', evadeFirst: 'slip_right', afterEvadeAccepts: ['cross', 'overhand', 'body_hook'], directCounter: ['overhand'], cueLabel: '➡ สลิปขวา (D)', why: 'สลิปขวาออกนอกแนวหมัด น้ำหนักจะไปลงขาหลัง พร้อมดีดกลับเป็นหมัดหนักข้ามไหล่' },
-      { id: 'incoming_cross', type: 'attack', badge: 'INCOMING CROSS', title: 'หมัดตรงขวาหนัก (นวมส้ม)', sub: 'สลิปซ้าย (A) หลบพ้นหูขวา แล้วเจาะตับ (Z)!', source: 'Southpaw Liver Shot After Slip', emiNote: 'Slip Left → Liver Shot', evadeFirst: 'slip_left', afterEvadeAccepts: ['body_hook', 'left_hook', 'uppercut'], directCounter: [], cueLabel: '⬅ สลิปซ้าย (A)', why: 'สลิปซ้ายแล้วน้ำหนักลงขาซ้าย ตับของเขาอยู่ฝั่งขวา ตรงกับฮุกซ้ายลำตัวของเราพอดี' },
-      { id: 'incoming_hook', type: 'attack', badge: 'INCOMING LEFT HOOK', title: 'ฮุกซ้ายระดับหัว (นวมฟ้า)', sub: 'มุด Roll (S) เป็นรูปตัว U ลอดใต้แนวเหวี่ยง!', source: '@Assiatoudufriche & expertboxing', emiNote: 'U-Shape Roll → Counter', evadeFirst: 'roll', afterEvadeAccepts: ['cross', 'uppercut', 'left_hook'], directCounter: [], cueLabel: '⬇ มุด ROLL (S)', why: 'ฮุกมาเป็นวงโค้งแนวนอน การมุด U-Shape ลอดใต้แนวหมัดทำให้โผล่ขึ้นมาอีกฝั่งพร้อมสวน' },
-      { id: 'incoming_haymaker', type: 'attack', badge: 'WIDE HAYMAKER', title: 'เหวี่ยงหมัดกว้าง (นวมส้ม)', sub: 'ชิงยิงหมัดตรง (W/Q) ตัดหน้า หรือมุด Roll (S)!', source: 'The Complete Boxer & Boxing Science', emiNote: 'Straight = 1/4 distance', evadeFirst: 'roll', afterEvadeAccepts: ['cross', 'uppercut', 'left_hook'], directCounter: ['cross', 'jab'], cueLabel: '⬇ มุด (S) หรือ ตรง (W)', why: 'หมัดเหวี่ยงกว้างใช้เวลานาน หมัดเส้นตรงจึงถึงเป้าหมายก่อนหมัดเส้นโค้งเสมอ' },
-      { id: 'incoming_rush', type: 'attack', badge: 'PRESSURE RUSH', title: 'เดินบี้บุกประชิด (Rush)', sub: 'เช็กฮุกซ้าย (C) หยุดแรงพุ่ง หรือสลิปซ้าย (A)!', source: '@Assiatoudufriche & คิกบ็อกซิ่ง 5 แบบ', emiNote: 'Check Hook + Pivot', evadeFirst: 'slip_left', afterEvadeAccepts: ['left_hook', 'uppercut', 'body_hook'], directCounter: ['left_hook'], cueLabel: 'เช็กฮุก (C) หรือ สลิปซ้าย (A)', why: 'คนที่พุ่งเข้ามาตรงๆ จะโดนเช็กฮุกพร้อมหมุนเท้าออกข้าง ทำให้แรงพุ่งของเขาพาตัวเองเลยไป' }
+      { id: 'incoming_jab', type: 'attack', badge: 'INCOMING JAB', title: 'แย็บซ้ายพุ่งตรง (นวมฟ้า)', sub: 'สลิปขวา (D) หลบพ้นหูซ้าย แล้วสวนข้ามไหล่!', source: 'The Complete Boxer & expertboxing', emiNote: 'Slip Right → Cross Counter', evadeFirst: 'slip_right', afterEvadeAccepts: ['cross', 'overhand', 'body_hook'], directCounter: ['overhand'], hitDir: 'straight', cueLabel: '➡ สลิปขวา (D)', why: 'สลิปขวาออกนอกแนวหมัด น้ำหนักจะไปลงขาหลัง พร้อมดีดกลับเป็นหมัดหนักข้ามไหล่' },
+      { id: 'incoming_cross', type: 'attack', badge: 'INCOMING CROSS', title: 'หมัดตรงขวาหนัก (นวมส้ม)', sub: 'สลิปซ้าย (A) หลบพ้นหูขวา แล้วเจาะตับ (Z)!', source: 'Southpaw Liver Shot After Slip', emiNote: 'Slip Left → Liver Shot', evadeFirst: 'slip_left', afterEvadeAccepts: ['body_hook', 'left_hook', 'uppercut'], directCounter: [], hitDir: 'straight', cueLabel: '⬅ สลิปซ้าย (A)', why: 'สลิปซ้ายแล้วน้ำหนักลงขาซ้าย ตับของเขาอยู่ฝั่งขวา ตรงกับฮุกซ้ายลำตัวของเราพอดี' },
+      { id: 'incoming_hook', type: 'attack', badge: 'INCOMING LEFT HOOK', title: 'ฮุกซ้ายระดับหัว (นวมฟ้า)', sub: 'มุด Roll (S) เป็นรูปตัว U ลอดใต้แนวเหวี่ยง!', source: '@Assiatoudufriche & expertboxing', emiNote: 'U-Shape Roll → Counter', evadeFirst: 'roll', afterEvadeAccepts: ['cross', 'uppercut', 'left_hook'], directCounter: [], hitDir: 'hook_left', cueLabel: '⬇ มุด ROLL (S)', why: 'ฮุกมาเป็นวงโค้งแนวนอน การมุด U-Shape ลอดใต้แนวหมัดทำให้โผล่ขึ้นมาอีกฝั่งพร้อมสวน' },
+      { id: 'incoming_haymaker', type: 'attack', badge: 'WIDE HAYMAKER', title: 'เหวี่ยงหมัดกว้าง (นวมส้ม)', sub: 'ชิงยิงหมัดตรง (W/Q) ตัดหน้า หรือมุด Roll (S)!', source: 'The Complete Boxer & Boxing Science', emiNote: 'Straight = 1/4 distance', evadeFirst: 'roll', afterEvadeAccepts: ['cross', 'uppercut', 'left_hook'], directCounter: ['cross', 'jab'], hitDir: 'hook_right', cueLabel: '⬇ มุด (S) หรือ ตรง (W)', why: 'หมัดเหวี่ยงกว้างใช้เวลานาน หมัดเส้นตรงจึงถึงเป้าหมายก่อนหมัดเส้นโค้งเสมอ' },
+      { id: 'incoming_rush', type: 'attack', badge: 'PRESSURE RUSH', title: 'เดินบี้บุกประชิด (Rush)', sub: 'เช็กฮุกซ้าย (C) หยุดแรงพุ่ง หรือสลิปซ้าย (A)!', source: '@Assiatoudufriche & คิกบ็อกซิ่ง 5 แบบ', emiNote: 'Check Hook + Pivot', evadeFirst: 'slip_left', afterEvadeAccepts: ['left_hook', 'uppercut', 'body_hook'], directCounter: ['left_hook'], hitDir: 'straight', cueLabel: 'เช็กฮุก (C) หรือ สลิปซ้าย (A)', why: 'คนที่พุ่งเข้ามาตรงๆ จะโดนเช็กฮุกพร้อมหมุนเท้าออกข้าง ทำให้แรงพุ่งของเขาพาตัวเองเลยไป' }
     ];
 
     // =========================================================================
@@ -355,13 +361,10 @@
     let mastery = {};
     try { mastery = JSON.parse(localStorage.getItem(MASTERY_KEY) || '{}'); } catch (e) { mastery = {}; }
 
-    function saveMastery() {
-      try { localStorage.setItem(MASTERY_KEY, JSON.stringify(mastery)); } catch (e) {}
-    }
+    function saveMastery() { try { localStorage.setItem(MASTERY_KEY, JSON.stringify(mastery)); } catch (e) {} }
     function recordResult(scId, ok, rtMs) {
       if (!mastery[scId]) mastery[scId] = { attempts: 0, hits: 0, totalRt: 0, rtCount: 0 };
-      const m = mastery[scId];
-      m.attempts++;
+      const m = mastery[scId]; m.attempts++;
       if (ok) { m.hits++; if (rtMs && rtMs > 0) { m.totalRt += rtMs; m.rtCount++; } }
       saveMastery();
     }
@@ -380,10 +383,7 @@
       });
       const total = weights.reduce((a, b) => a + b, 0);
       let r = Math.random() * total;
-      for (let i = 0; i < pool.length; i++) {
-        r -= weights[i];
-        if (r <= 0) return pool[i];
-      }
+      for (let i = 0; i < pool.length; i++) { r -= weights[i]; if (r <= 0) return pool[i]; }
       return pool[pool.length - 1];
     }
     function getWeakestScenarios(count = 3) {
@@ -397,15 +397,19 @@
     }
 
     // =========================================================================
-    // 3. WEB AUDIO SYNTHESIZER
+    // 3. WEB AUDIO SYNTHESIZER (EXHALE "SHH!", TINNITUS RING, SLOW-MO BASS, HEARTBEAT)
     // =========================================================================
     const SoundFX = (() => {
-      let ctx = null, noiseBuffer = null, enabled = true;
+      let ctx = null, masterFilter = null, noiseBuffer = null, enabled = true;
       function init() {
         if (!ctx) {
           const AC = window.AudioContext || window.webkitAudioContext;
           if (AC) {
             ctx = new AC();
+            masterFilter = ctx.createBiquadFilter();
+            masterFilter.type = 'lowpass';
+            masterFilter.frequency.value = 18000;
+            masterFilter.connect(ctx.destination);
             noiseBuffer = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
             const d = noiseBuffer.getChannelData(0);
             for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -417,44 +421,83 @@
         if (!enabled) return; init(); if (!ctx || !noiseBuffer) return;
         const t = ctx.currentTime;
         const src = ctx.createBufferSource(); src.buffer = noiseBuffer;
-        const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.8;
-        f.frequency.setValueAtTime(260 * pitch, t);
-        f.frequency.exponentialRampToValueAtTime(1400 * pitch, t + 0.10);
-        f.frequency.exponentialRampToValueAtTime(200 * pitch, t + 0.24);
+        const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.9;
+        f.frequency.setValueAtTime(280 * pitch, t);
+        f.frequency.exponentialRampToValueAtTime(1600 * pitch, t + 0.08);
+        f.frequency.exponentialRampToValueAtTime(220 * pitch, t + 0.22);
         const g = ctx.createGain();
-        g.gain.setValueAtTime(0.005, t);
-        g.gain.linearRampToValueAtTime(0.32, t + 0.06);
-        g.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
-        src.connect(f); f.connect(g); g.connect(ctx.destination);
-        src.start(t); src.stop(t + 0.26);
+        g.gain.setValueAtTime(0.005, t); g.gain.linearRampToValueAtTime(0.36, t + 0.05); g.gain.exponentialRampToValueAtTime(0.001, t + 0.23);
+        src.connect(f); f.connect(g); g.connect(masterFilter);
+        src.start(t); src.stop(t + 0.24);
+      }
+      // Sharp boxer exhale "SHH!" + whip crack when opponent launches punch snap!
+      function playOppSnapExhale() {
+        if (!enabled) return; init(); if (!ctx || !noiseBuffer) return;
+        const t = ctx.currentTime;
+        const src = ctx.createBufferSource(); src.buffer = noiseBuffer;
+        const hp = ctx.createBiquadFilter(); hp.type = 'bandpass'; hp.frequency.setValueAtTime(2400, t); hp.Q.value = 2.6;
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.01, t); g.gain.linearRampToValueAtTime(0.32, t + 0.025); g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+        src.connect(hp); hp.connect(g); g.connect(masterFilter);
+        src.start(t); src.stop(t + 0.15);
+        playWhoosh(1.45);
+      }
+      // Matrix slow-mo bass drop on perfect dodge!
+      function playSlowMoWhoosh() {
+        if (!enabled) return; init(); if (!ctx) return;
+        const t = ctx.currentTime;
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'sine'; o.frequency.setValueAtTime(135, t); o.frequency.exponentialRampToValueAtTime(38, t + 0.38);
+        g.gain.setValueAtTime(0.38, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.40);
+        o.connect(g); g.connect(masterFilter); o.start(t); o.stop(t + 0.42);
       }
       function playHit(heavy = true) {
         if (!enabled) return; init(); if (!ctx) return;
         const t = ctx.currentTime;
         const o = ctx.createOscillator(), g = ctx.createGain();
         o.type = 'triangle';
-        o.frequency.setValueAtTime(heavy ? 175 : 225, t);
-        o.frequency.exponentialRampToValueAtTime(34, t + 0.17);
-        g.gain.setValueAtTime(heavy ? 0.56 : 0.34, t);
-        g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
-        o.connect(g); g.connect(ctx.destination);
-        o.start(t); o.stop(t + 0.19);
+        o.frequency.setValueAtTime(heavy ? 185 : 225, t); o.frequency.exponentialRampToValueAtTime(32, t + 0.18);
+        g.gain.setValueAtTime(heavy ? 0.58 : 0.34, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.19);
+        o.connect(g); g.connect(masterFilter); o.start(t); o.stop(t + 0.20);
         if (noiseBuffer) {
           const ns = ctx.createBufferSource(); ns.buffer = noiseBuffer;
-          const nf = ctx.createBiquadFilter(); nf.type = 'highpass'; nf.frequency.value = 900;
+          const nf = ctx.createBiquadFilter(); nf.type = 'highpass'; nf.frequency.value = 850;
           const ng = ctx.createGain();
-          ng.gain.setValueAtTime(heavy ? 0.36 : 0.18, t);
-          ng.gain.exponentialRampToValueAtTime(0.001, t + 0.075);
-          ns.connect(nf); nf.connect(ng); ng.connect(ctx.destination);
-          ns.start(t); ns.stop(t + 0.08);
+          ng.gain.setValueAtTime(heavy ? 0.38 : 0.18, t); ng.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
+          ns.connect(nf); nf.connect(ng); ng.connect(masterFilter); ns.start(t); ns.stop(t + 0.09);
         }
+      }
+      // Painful player hit: muffled lowpass + 3000Hz tinnitus ear-ringing!
+      function playPlayerGotHit() {
+        if (!enabled) return; init(); if (!ctx) return;
+        playHit(true);
+        const t = ctx.currentTime;
+        if (masterFilter) {
+          masterFilter.frequency.cancelScheduledValues(t);
+          masterFilter.frequency.setValueAtTime(600, t);
+          masterFilter.frequency.exponentialRampToValueAtTime(18000, t + 0.85);
+        }
+        const ring = ctx.createOscillator(), rg = ctx.createGain();
+        ring.type = 'sine'; ring.frequency.setValueAtTime(3000, t);
+        rg.gain.setValueAtTime(0.001, t); rg.gain.linearRampToValueAtTime(0.065, t + 0.05); rg.gain.exponentialRampToValueAtTime(0.0005, t + 0.85);
+        ring.connect(rg); rg.connect(ctx.destination); ring.start(t); ring.stop(t + 0.88);
+      }
+      function playHeartbeat() {
+        if (!enabled) return; init(); if (!ctx) return;
+        const t = ctx.currentTime;
+        [0, 0.18].forEach((off, idx) => {
+          const o = ctx.createOscillator(), g = ctx.createGain();
+          o.type = 'sine'; o.frequency.setValueAtTime(idx === 0 ? 64 : 52, t + off); o.frequency.exponentialRampToValueAtTime(28, t + off + 0.11);
+          g.gain.setValueAtTime(idx === 0 ? 0.24 : 0.18, t + off); g.gain.exponentialRampToValueAtTime(0.001, t + off + 0.12);
+          o.connect(g); g.connect(ctx.destination); o.start(t + off); o.stop(t + off + 0.13);
+        });
       }
       function playBlock() {
         if (!enabled) return; init(); if (!ctx) return;
         const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
         o.type = 'sine'; o.frequency.setValueAtTime(115, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.11);
         g.gain.setValueAtTime(0.34, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
-        o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + 0.13);
+        o.connect(g); g.connect(masterFilter); o.start(t); o.stop(t + 0.13);
       }
       function playBell() {
         if (!enabled) return; init(); if (!ctx) return;
@@ -466,7 +509,7 @@
           o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + 0.92);
         });
       }
-      return { init, playWhoosh, playHit, playBlock, playBell, toggle: () => (enabled = !enabled) };
+      return { init, playWhoosh, playOppSnapExhale, playSlowMoWhoosh, playHit, playPlayerGotHit, playHeartbeat, playBlock, playBell, toggle: () => (enabled = !enabled) };
     })();
 
     // =========================================================================
@@ -476,6 +519,7 @@
     const fxCanvas = document.getElementById('fxCanvas');
     const fxCtx = fxCanvas.getContext('2d');
     const arenaWrap = document.getElementById('arenaWrap');
+    const hitBlackout = document.getElementById('hitBlackout');
     const lowHpVignette = document.getElementById('lowHpVignette');
     const titleOverlay = document.getElementById('titleOverlay');
     const hudOverlay = document.getElementById('hudOverlay');
@@ -510,13 +554,15 @@
       playerHp: 100, stamina: 100, oppHp: 100, lives: 3, roundRemaining: 60,
       score: 0, streak: 0, maxStreak: 0, attempts: 0, hits: 0, rtSamples: [],
       scenario: null, scenarioStartMs: 0, lastScenarioId: null, phase: 'idle', phaseTimer: 0, phaseDuration: 1.5,
-      evadedCurrent: false, oppAttackProgress: 0,
+      evadedCurrent: false, isFeint: false, snapSoundPlayed: false,
+      attackElapsed: 0, tellDuration: 0.75, snapDuration: 0.14,
+      slowMoTimer: 0, heartbeatTimer: 0,
 
       time: 0, fxTime: 0, hitStopTimer: 0,
       shakeIntensity: 0, shakeDecay: 14,
       dodgeType: null, dodgeElapsed: 0, dodgeDuration: 0.48, rollDir: 1,
       punchType: null, punchElapsed: 0, punchDuration: 0.34,
-      perfectDodgeFlash: 0, impactFlash: 0, damageFlash: 0, isHeavyImpact: false,
+      perfectDodgeFlash: 0, impactFlash: 0, damageFlash: 0, blackoutTimer: 0, isHeavyImpact: false,
       oppHurt: 0, oppHurtDir: 1, impactRing: 0,
 
       _camPos: new THREE.Vector3(0, 1.60, 0.96),
@@ -629,17 +675,13 @@
     function createGymMuralTexture() {
       const c = document.createElement('canvas'); c.width = 1024; c.height = 512;
       const g = c.getContext('2d');
-      for (let i = 0; i < 8; i++) {
-        g.fillStyle = i % 2 === 0 ? '#b91c1c' : '#e2e8f0';
-        g.fillRect(0, i * 64, 1024, 64);
-      }
+      for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 === 0 ? '#b91c1c' : '#e2e8f0'; g.fillRect(0, i * 64, 1024, 64); }
       g.fillStyle = '#1e3a8a'; g.fillRect(0, 0, 360, 256);
       g.fillStyle = '#f8fafc'; g.font = 'bold 28px Arial'; g.textAlign = 'center';
       for (let r = 0; r < 4; r++) for (let col = 0; col < 5; col++) g.fillText('★', 42 + col * 68, 48 + r * 58);
       g.fillStyle = 'rgba(15, 23, 42, 0.76)'; g.fillRect(0, 175, 1024, 150);
       g.fillStyle = '#fbbf24'; g.fillRect(0, 175, 1024, 8); g.fillRect(0, 317, 1024, 8);
-      g.fillStyle = '#ffffff'; g.font = '900 76px Impact, Arial Black, sans-serif';
-      g.fillText('BEAWMUAY PRO GYM', 512, 268);
+      g.fillStyle = '#ffffff'; g.font = '900 76px Impact, Arial Black, sans-serif'; g.fillText('BEAWMUAY PRO GYM', 512, 268);
       return setTexSRGB(new THREE.CanvasTexture(c));
     }
 
@@ -649,8 +691,7 @@
       g.fillStyle = bgHex; g.fillRect(0, 0, 384, 512);
       g.strokeStyle = accentHex; g.lineWidth = 16; g.strokeRect(18, 18, 348, 476);
       g.fillStyle = accentHex; g.fillRect(36, 95, 312, 10); g.fillRect(36, 405, 312, 10);
-      g.textAlign = 'center'; g.fillStyle = '#ffffff'; g.font = '900 46px Impact, Arial Black, sans-serif';
-      g.fillText(title, 192, 220);
+      g.textAlign = 'center'; g.fillStyle = '#ffffff'; g.font = '900 46px Impact, Arial Black, sans-serif'; g.fillText(title, 192, 220);
       g.fillStyle = accentHex; g.font = '800 28px Arial, sans-serif'; g.fillText(sub, 192, 285);
       g.fillStyle = '#facc15'; g.font = '700 34px Arial, sans-serif'; g.fillText('★ ★ ★', 192, 365);
       return setTexSRGB(new THREE.CanvasTexture(c));
@@ -667,8 +708,7 @@
       g.beginPath(); g.ellipse(317, 285, 38, 22, 0, 0, Math.PI * 2); g.fill();
       if (!isHurt) {
         [208, 304].forEach((ex, idx) => {
-          g.fillStyle = '#ffffff';
-          g.beginPath(); g.ellipse(ex, 240, 26, 16, 0, 0, Math.PI * 2); g.fill();
+          g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(ex, 240, 26, 16, 0, 0, Math.PI * 2); g.fill();
           g.strokeStyle = '#1e1b18'; g.lineWidth = 4; g.stroke();
           g.fillStyle = '#1e293b'; g.beginPath(); g.arc(ex, 242, 11, 0, Math.PI * 2); g.fill();
           g.fillStyle = '#ffffff'; g.beginPath(); g.arc(ex - 4, 237, 4, 0, Math.PI * 2); g.fill();
@@ -701,26 +741,20 @@
       g.fillStyle = '#fbbf24'; g.fillRect(214, 0, 8, 512); g.fillRect(290, 0, 8, 512);
       g.fillStyle = '#0f172a'; g.beginPath(); g.roundRect(196, 175, 120, 54, 10); g.fill();
       g.strokeStyle = '#fbbf24'; g.lineWidth = 4; g.stroke();
-      g.fillStyle = '#ffffff'; g.font = '900 22px Impact, Arial Black, sans-serif'; g.textAlign = 'center';
-      g.fillText('PRO VR', 256, 210);
+      g.fillStyle = '#ffffff'; g.font = '900 22px Impact, Arial Black, sans-serif'; g.textAlign = 'center'; g.fillText('PRO VR', 256, 210);
       return setTexSRGB(new THREE.CanvasTexture(c));
     }
 
     function createTargetPadTexture() {
       const c = document.createElement('canvas'); c.width = 256; c.height = 256;
-      const g = c.getContext('2d');
-      g.clearRect(0, 0, 256, 256);
-      g.beginPath(); g.arc(128, 128, 114, 0, Math.PI * 2);
-      g.fillStyle = 'rgba(15, 23, 42, 0.72)'; g.fill();
+      const g = c.getContext('2d'); g.clearRect(0, 0, 256, 256);
+      g.beginPath(); g.arc(128, 128, 114, 0, Math.PI * 2); g.fillStyle = 'rgba(15, 23, 42, 0.72)'; g.fill();
       g.lineWidth = 14; g.strokeStyle = '#fbbf24'; g.stroke();
-      g.beginPath(); g.arc(128, 128, 74, 0, Math.PI * 2);
-      g.lineWidth = 10; g.strokeStyle = '#ffffff'; g.stroke();
-      g.beginPath(); g.arc(128, 128, 34, 0, Math.PI * 2);
-      g.fillStyle = '#ef4444'; g.fill();
+      g.beginPath(); g.arc(128, 128, 74, 0, Math.PI * 2); g.lineWidth = 10; g.strokeStyle = '#ffffff'; g.stroke();
+      g.beginPath(); g.arc(128, 128, 34, 0, Math.PI * 2); g.fillStyle = '#ef4444'; g.fill();
       return setTexSRGB(new THREE.CanvasTexture(c));
     }
 
-    // Studio Boxing Lighting
     scene.add(new THREE.HemisphereLight(0xdbeafe, 0x3b2a1e, 0.85));
     const ringSpot = new THREE.SpotLight(0xfff7e6, 2.25, 26, Math.PI * 0.46, 0.42, 0.8);
     ringSpot.position.set(0, 5.4, 1.1); ringSpot.target.position.set(0, 1.0, -0.35);
@@ -806,7 +840,7 @@
     })();
 
     // =========================================================================
-    // 6. STYLIZED 3D PRO BOXER (DISTINCT CYAN LEFT vs ORANGE-RED RIGHT GLOVES!)
+    // 6. STYLIZED 3D PRO BOXER + VELOCITY SQUASH/STRETCH GLOVES
     // =========================================================================
     function createStylizedGlove(mainHex, accentHex, cuffHex, isLeft = true) {
       const g = new THREE.Group();
@@ -814,11 +848,10 @@
       const aMat = new THREE.MeshStandardMaterial({ color: accentHex, roughness: 0.32 });
       const cMat = new THREE.MeshStandardMaterial({ color: cuffHex, roughness: 0.45 });
 
-      const dome = new THREE.Mesh(new THREE.SphereGeometry(0.132, 22, 18), lMat);
-      dome.scale.set(1.06, 0.96, 1.18);
-      addOutline(dome, 1.055); g.add(dome);
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(0.135, 22, 18), lMat);
+      dome.scale.set(1.06, 0.96, 1.18); addOutline(dome, 1.055); g.add(dome);
 
-      const stripe = new THREE.Mesh(new THREE.CylinderGeometry(0.118, 0.118, 0.036, 18), aMat);
+      const stripe = new THREE.Mesh(new THREE.CylinderGeometry(0.120, 0.120, 0.036, 18), aMat);
       stripe.rotation.x = Math.PI / 2; stripe.position.set(0, 0.022, 0.055); g.add(stripe);
 
       const side = isLeft ? -1 : 1;
@@ -832,6 +865,7 @@
       tape.position.set(0, -0.148, -0.012); g.add(tape);
 
       g.userData.leatherMat = lMat;
+      g.userData.prevExt = 0;
       return g;
     }
 
@@ -970,46 +1004,76 @@
       _vDir.copy(ch).sub(el).normalize(); arm.glove.quaternion.setFromUnitVectors(_vUp, _vDir);
     }
 
+    // =========================================================================
+    // 7. EXPLOSIVE 3-PHASE ATTACK CURVE (TELL -> 0.14s WHIP SNAP -> FOLLOW-THROUGH)
+    // =========================================================================
+    function computeAttackCurve(elapsed, tellDur, snapDur, isFeint) {
+      // Phase 1: Readable Tell / Windup (hips coil, shoulder dips, fighter steps in)
+      if (elapsed < tellDur) {
+        const u = Math.max(0, Math.min(1, elapsed / tellDur));
+        const wind = Math.sin(u * Math.PI * 0.5);
+        return { wind, hipTurn: wind * 0.5, ext: 0, stepIn: wind * 0.18, inSnap: false, passed: false };
+      }
+      // Feint pulls back sharply instead of snapping!
+      if (isFeint) {
+        const f = Math.min(1, (elapsed - tellDur) / 0.18);
+        return { wind: (1 - f) * 0.7, hipTurn: (1 - f) * 0.3, ext: 0, stepIn: (1 - f) * 0.14, inSnap: false, passed: false };
+      }
+      // Phase 2: ALWAYS FAST 0.14s Explosive Snap! (Cubic-out whip right into camera!)
+      const snapElapsed = elapsed - tellDur;
+      if (snapElapsed < snapDur) {
+        const u = snapElapsed / snapDur;
+        const ext = 1 - Math.pow(1 - u, 3); // Explosive whip acceleration!
+        return { wind: 1 - u, hipTurn: 0.5 + ext * 0.5, ext, stepIn: 0.18 + ext * 0.24, inSnap: true, passed: false };
+      }
+      // Phase 3: Follow-through (punch flies PAST player's ear/head in slow-mo, then retracts)
+      const after = Math.min(1, (snapElapsed - snapDur) / 0.32);
+      const ext = 1.08 - after * 0.35;
+      return { wind: 0, hipTurn: 1.0 - after * 0.25, ext, stepIn: 0.42 - after * 0.14, inSnap: false, passed: true };
+    }
+
     const currentPose = { torsoYaw: 0.56, torsoPitch: 0, crouchY: 0, rootZ: -0.35, rootX: 0, shLY: 0.56, shRY: 0.44, shLZ: 0.01, lhX: -0.06, lhY: 0.18, lhZ: 0.30, rhX: -0.14, rhY: 0.62, rhZ: 0.26, poleLY: -0.75 };
-    function getTargetPose3D(scId, prog) {
+    function getTargetPose3D(scId, curve) {
       const t = state.time;
-      const base = { torsoYaw: 0.16, torsoPitch: 0, crouchY: 0, rootZ: -0.35, rootX: 0, shLY: 0.44, shRY: 0.44, shLZ: 0.01, lhX: 0.22, lhY: 0.54, lhZ: 0.32, rhX: -0.20, rhY: 0.56, rhZ: 0.26, poleLY: -0.75 };
-      if (scId === 'philly_shell' || scId === 'title_philly') return { ...base, torsoYaw: 0.64, shLY: 0.57, lhX: -0.06, lhY: 0.16, lhZ: 0.32, rhX: -0.13, rhY: 0.64, rhZ: 0.26 };
-      if (scId === 'high_guard') return { ...base, torsoYaw: 0.04, lhX: 0.12, lhY: 0.72, lhZ: 0.36, rhX: -0.12, rhY: 0.72, rhZ: 0.36 };
-      if (scId === 'peek_a_boo') return { ...base, torsoYaw: Math.sin(t * 5.0) * 0.20, torsoPitch: 0.18, crouchY: -0.24, rootX: Math.sin(t * 5.0) * 0.15, lhX: 0.14, lhY: 0.64, lhZ: 0.32, rhX: -0.14, rhY: 0.64, rhZ: 0.32 };
-      if (scId === 'open_guard') return { ...base, torsoYaw: -0.06, lhX: 0.38, lhY: 0.08, lhZ: 0.20, rhX: -0.38, rhY: 0.10, rhZ: 0.20 };
+      // Alive footwork bounce & lateral weave when idle/guarding!
+      const aliveX = Math.sin(t * 1.1) * 0.08;
+      const aliveZ = -0.35 + Math.sin(t * 0.75) * 0.06;
+      const aliveYaw = Math.sin(t * 1.4) * 0.06;
+      const base = { torsoYaw: 0.16 + aliveYaw, torsoPitch: 0, crouchY: 0, rootZ: aliveZ, rootX: aliveX, shLY: 0.44, shRY: 0.44, shLZ: 0.01, lhX: 0.22, lhY: 0.54, lhZ: 0.32, rhX: -0.20, rhY: 0.56, rhZ: 0.26, poleLY: -0.75 };
+
+      if (scId === 'philly_shell' || scId === 'title_philly') return { ...base, torsoYaw: 0.64 + aliveYaw, shLY: 0.57, lhX: -0.06, lhY: 0.16, lhZ: 0.32, rhX: -0.13, rhY: 0.64, rhZ: 0.26 };
+      if (scId === 'high_guard') return { ...base, torsoYaw: 0.04 + aliveYaw, lhX: 0.12, lhY: 0.72, lhZ: 0.36, rhX: -0.12, rhY: 0.72, rhZ: 0.36 };
+      if (scId === 'peek_a_boo') return { ...base, torsoYaw: Math.sin(t * 5.2) * 0.22, torsoPitch: 0.18, crouchY: -0.24, rootX: Math.sin(t * 5.2) * 0.16, lhX: 0.14, lhY: 0.64, lhZ: 0.32, rhX: -0.14, rhY: 0.64, rhZ: 0.32 };
+      if (scId === 'open_guard') return { ...base, torsoYaw: -0.06 + aliveYaw, lhX: 0.38, lhY: 0.08, lhZ: 0.20, rhX: -0.38, rhY: 0.10, rhZ: 0.20 };
       if (scId === 'l_step_fatal') return { ...base, torsoYaw: -0.38, rootX: 0.28, lhX: 0.34, lhY: 0.30, lhZ: 0.22, rhX: -0.30, rhY: 0.34, rhZ: 0.18 };
+
+      const w = curve.wind, e = curve.ext, step = curve.stepIn;
       if (scId === 'incoming_jab') {
-        const p = Math.min(1, prog * 1.15);
-        const w = p < 0.42 ? (p / 0.42) : 1;
-        const sn = p < 0.42 ? -0.14 * w : Math.pow((p - 0.42) / 0.58, 1.3);
-        return { ...base, torsoYaw: 0.14 + sn * 0.42, shLY: 0.48 + w * 0.04, shLZ: 0.08 * w, lhX: 0.22 - sn * 0.24, lhY: 0.58 + sn * 0.08, lhZ: 0.30 + sn * 0.92, rhX: -0.16, rhY: 0.62, rhZ: 0.25 };
+        // Kinetic chain: step forward + shoulder dip -> EXPLOSIVE straight cyan fist right into lens!
+        return { ...base, rootZ: -0.35 + step, torsoYaw: 0.12 - w * 0.15 + e * 0.52, shLY: 0.44 + w * 0.06 + e * 0.04, shLZ: 0.08 * w + 0.12 * e, lhX: 0.22 - e * 0.24, lhY: 0.56 + e * 0.10, lhZ: 0.28 - w * 0.12 + e * 1.18, rhX: -0.16, rhY: 0.62, rhZ: 0.25 };
       }
       if (scId === 'incoming_cross') {
-        const p = Math.min(1, prog * 1.15);
-        const w = p < 0.42 ? (p / 0.42) : 1;
-        const sn = p < 0.42 ? -0.18 * w : Math.pow((p - 0.42) / 0.58, 1.3);
-        return { ...base, torsoYaw: -0.45 * w - Math.max(0, sn) * 0.48, lhX: 0.22, lhY: 0.54, lhZ: 0.24, rhX: -0.28 + sn * 0.30, rhY: 0.58 + sn * 0.08, rhZ: 0.18 + sn * 1.00 };
+        // Kinetic chain: hips & right shoulder coil deep -> EXPLOSIVE orange right cross into face!
+        return { ...base, rootZ: -0.35 + step, torsoYaw: -0.58 * w - e * 0.65, torsoPitch: 0.08 * e, lhX: 0.22, lhY: 0.54, lhZ: 0.24, rhX: -0.30 + e * 0.34, rhY: 0.56 + e * 0.10, rhZ: 0.16 - w * 0.16 + e * 1.24 };
       }
       if (scId === 'incoming_hook') {
-        const p = Math.min(1, prog * 1.12);
-        const a = p < 0.42 ? -0.50 - 0.22 * (p / 0.42) : -0.72 + ((p - 0.42) / 0.58) * 2.95;
-        return { ...base, torsoYaw: 0.48 - Math.max(0, (p - 0.42) / 0.58) * 1.10, poleLY: 0.45, lhX: Math.cos(a) * 0.66 + 0.06, lhY: 0.66, lhZ: Math.sin(a) * 0.66 + 0.34, rhX: -0.15, rhY: 0.62, rhZ: 0.26 };
+        // Kinetic chain: left elbow flares UP horizontally (+poleLY) -> EXPLOSIVE head-level circular arc!
+        const a = -0.68 - w * 0.28 + e * 3.10;
+        return { ...base, rootZ: -0.35 + step, torsoYaw: 0.58 * w - e * 1.18, poleLY: 0.48, lhX: Math.cos(a) * 0.68 + 0.06, lhY: 0.66, lhZ: Math.sin(a) * 0.68 + 0.42, rhX: -0.15, rhY: 0.62, rhZ: 0.26 };
       }
       if (scId === 'incoming_haymaker') {
-        const p = Math.min(1, prog * 1.05);
-        const a = p < 0.45 ? Math.PI + 0.60 : Math.PI + 0.60 - ((p - 0.45) / 0.55) * 2.80;
-        return { ...base, torsoYaw: -0.62 + Math.max(0, (p - 0.45) / 0.55) * 1.20, lhX: 0.24, lhY: 0.42, lhZ: 0.22, rhX: Math.cos(a) * 0.72 - 0.04, rhY: 0.60, rhZ: Math.sin(a) * 0.72 + 0.30 };
+        const a = Math.PI + 0.68 + w * 0.24 - e * 3.05;
+        return { ...base, rootZ: -0.35 + step, torsoYaw: -0.68 * w + e * 1.25, lhX: 0.24, lhY: 0.42, lhZ: 0.22, rhX: Math.cos(a) * 0.74 - 0.04, rhY: 0.60, rhZ: Math.sin(a) * 0.74 + 0.38 };
       }
       if (scId === 'incoming_rush') {
-        const p = Math.min(1, prog), fl = Math.sin(t * 24) * 0.16;
-        return { ...base, torsoPitch: 0.26, rootZ: -0.35 + p * 0.36, crouchY: -0.10, lhX: 0.18, lhY: 0.58, lhZ: 0.38 + fl, rhX: -0.18, rhY: 0.58, rhZ: 0.38 - fl };
+        const fl = Math.sin(t * 26) * 0.18;
+        return { ...base, torsoPitch: 0.28, rootZ: -0.35 + step * 1.35, crouchY: -0.12, lhX: 0.18, lhY: 0.58, lhZ: 0.42 + e * 0.65 + fl, rhX: -0.18, rhY: 0.58, rhZ: 0.42 + e * 0.65 - fl };
       }
       return base;
     }
 
     // =========================================================================
-    // 7. TRUE 3D FIRST-PERSON CAMERA PHYSICS (U-SHAPE ROLL & SLIP)
+    // 8. TRUE 3D FIRST-PERSON CAMERA PHYSICS (U-SHAPE ROLL, SLIP, HIT SHOCK)
     // =========================================================================
     const CAM_NEUTRAL_POS = new THREE.Vector3(0, 1.60, 0.96);
     const CAM_NEUTRAL_LOOK = new THREE.Vector3(0, 1.50, -0.35);
@@ -1025,29 +1089,45 @@
       const safeDt = Math.min(dt, 0.05);
       state.fxTime += safeDt;
 
+      // Hit-stop freezes world for 55-80ms; Slow-Mo slows world to 0.28x on Perfect Dodge!
       let simDt = safeDt;
       if (state.hitStopTimer > 0) {
         state.hitStopTimer = Math.max(0, state.hitStopTimer - safeDt);
-        simDt = safeDt * 0.05;
+        simDt = safeDt * 0.04;
+      } else if (state.slowMoTimer > 0) {
+        state.slowMoTimer = Math.max(0, state.slowMoTimer - safeDt);
+        simDt = safeDt * 0.28;
       }
       state.time += simDt;
 
-      state.perfectDodgeFlash = Math.max(0, state.perfectDodgeFlash - safeDt * 2.8);
+      state.perfectDodgeFlash = Math.max(0, state.perfectDodgeFlash - safeDt * 2.4);
       state.impactFlash = Math.max(0, state.impactFlash - safeDt * 4.5);
-      state.damageFlash = Math.max(0, state.damageFlash - safeDt * 2.6);
-      state.shakeIntensity = damp(state.shakeIntensity, 0, state.shakeDecay, safeDt);
-      state._recoilZ = damp(state._recoilZ, 0, 14, safeDt);
-      state._recoilRoll = damp(state._recoilRoll, 0, 12, safeDt);
-      state._recoilPitch = damp(state._recoilPitch, 0, 12, safeDt);
+      state.damageFlash = Math.max(0, state.damageFlash - safeDt * 2.4);
+      if (state.blackoutTimer > 0) {
+        state.blackoutTimer = Math.max(0, state.blackoutTimer - safeDt);
+        hitBlackout.style.opacity = Math.min(1, state.blackoutTimer / 0.35).toFixed(2);
+      } else hitBlackout.style.opacity = '0';
 
-      const idleF = state.dodgeType || state.punchType ? 0.15 : 1.0;
-      let dx = Math.cos(state.time * 1.4) * 0.009 * idleF;
-      let dy = Math.sin(state.time * 2.8) * 0.011 * idleF;
+      state.shakeIntensity = damp(state.shakeIntensity, 0, state.shakeDecay, safeDt);
+      state._recoilZ = damp(state._recoilZ, 0, 12, safeDt);
+      state._recoilRoll = damp(state._recoilRoll, 0, 10, safeDt);
+      state._recoilPitch = damp(state._recoilPitch, 0, 10, safeDt);
+
+      const isLowHp = (state.mode === 'sparring' && state.playerHp <= 30) || (state.mode === 'endless' && state.lives === 1);
+      glCanvas.style.filter = isLowHp && state.screen === 'playing' ? 'blur(1.2px) contrast(1.08)' : 'none';
+      if (isLowHp && state.screen === 'playing') {
+        state.heartbeatTimer -= safeDt;
+        if (state.heartbeatTimer <= 0) { SoundFX.playHeartbeat(); state.heartbeatTimer = 0.92; }
+      }
+
+      const idleF = state.dodgeType || state.punchType ? 0.15 : (isLowHp ? 2.2 : 1.0);
+      let dx = Math.cos(state.time * 1.4) * 0.010 * idleF;
+      let dy = Math.sin(state.time * 2.8) * 0.012 * idleF;
       let dz = 0, lookX = 0, lookY = CAM_NEUTRAL_LOOK.y, lookZ = CAM_NEUTRAL_LOOK.z, targetRoll = 0, targetFov = 56;
 
       let dodgeEnv = 0;
       if (state.dodgeType) {
-        state.dodgeElapsed += simDt;
+        state.dodgeElapsed += safeDt; // Player's own evade stays snappy even during slow-mo!
         const rawU = state.dodgeElapsed / state.dodgeDuration;
         const u = (state.phase === 'counter_window' && rawU > 0.65) ? Math.min(0.72, rawU) : Math.min(1, rawU);
 
@@ -1055,21 +1135,21 @@
           dodgeEnv = Math.sin(u * Math.PI);
           const deepCurve = Math.pow(dodgeEnv, 0.72);
           const dir = state.rollDir || 1;
-          dx += -0.42 * dir * Math.sin(u * Math.PI * 2);
-          dy += -0.62 * deepCurve;
+          dx += -0.44 * dir * Math.sin(u * Math.PI * 2);
+          dy += -0.64 * deepCurve;
           dz += -0.18 * deepCurve;
-          targetRoll += 0.15 * dir * Math.sin(u * Math.PI * 2);
-          targetFov += 5.0 * deepCurve;
+          targetRoll += 0.16 * dir * Math.sin(u * Math.PI * 2);
+          targetFov += 5.5 * deepCurve;
           lookX = dx * 0.22;
-          lookY = CAM_NEUTRAL_LOOK.y + 0.08 * deepCurve;
+          lookY = CAM_NEUTRAL_LOOK.y + 0.09 * deepCurve;
         } else if (state.dodgeType === 'slip_left' || state.dodgeType === 'slip_right') {
           const side = state.dodgeType === 'slip_left' ? -1 : 1;
           dodgeEnv = Math.pow(Math.sin(u * Math.PI), 0.76);
-          dx += 0.46 * side * dodgeEnv;
-          dy += -0.16 * dodgeEnv;
+          dx += 0.48 * side * dodgeEnv;
+          dy += -0.17 * dodgeEnv;
           dz += -0.07 * dodgeEnv;
-          targetRoll += -0.19 * side * dodgeEnv;
-          targetFov += 3.5 * dodgeEnv;
+          targetRoll += -0.20 * side * dodgeEnv;
+          targetFov += 4.0 * dodgeEnv;
           lookX = dx * 0.24;
         }
         if (rawU >= 1 && state.phase !== 'counter_window') { state.dodgeType = null; state.dodgeElapsed = 0; }
@@ -1088,7 +1168,7 @@
       }
 
       if (state.punchType) {
-        state.punchElapsed += simDt;
+        state.punchElapsed += safeDt;
         const p = Math.min(1, state.punchElapsed / state.punchDuration);
         let wind = 0, ext = 0;
         if (p < 0.16) wind = easeInOutQuad(p / 0.16);
@@ -1143,7 +1223,7 @@
       state._lookAt.y = damp(state._lookAt.y, _targetLook.y, camLam, safeDt);
       state._lookAt.z = damp(state._lookAt.z, _targetLook.z, camLam, safeDt);
       state._camRoll = damp(state._camRoll, targetRoll + state._recoilRoll, 18, safeDt);
-      state._fov = damp(state._fov, targetFov, 16, safeDt);
+      state._fov = damp(state._fov, targetFov, 11, safeDt);
 
       const sx = (Math.random() - 0.5) * 2 * state.shakeIntensity;
       const sy = (Math.random() - 0.5) * 2 * state.shakeIntensity;
@@ -1166,7 +1246,7 @@
     }
 
     // =========================================================================
-    // 8. 2D FX OVERLAY
+    // 9. 2D FX OVERLAY
     // =========================================================================
     function renderFX2D(w, h) {
       fxCtx.clearRect(0, 0, w, h);
@@ -1178,18 +1258,15 @@
         const sc = state.scenario;
         const pulse = 0.90 + 0.10 * Math.sin(state.fxTime * 11);
         fxCtx.save();
-        fxCtx.translate(w * 0.5, h * 0.72);
-        fxCtx.scale(pulse, pulse);
+        fxCtx.translate(w * 0.5, h * 0.72); fxCtx.scale(pulse, pulse);
         const label = sc.cueLabel || sc.badge;
         fxCtx.font = '900 19px "Noto Sans Thai", Inter, sans-serif';
-        const tw = fxCtx.measureText(label).width;
-        const bw = tw + 34, bh = 38;
+        const tw = fxCtx.measureText(label).width, bw = tw + 34, bh = 38;
         fxCtx.fillStyle = sc.type === 'attack' ? 'rgba(220, 38, 38, 0.88)' : 'rgba(217, 119, 6, 0.88)';
         fxCtx.strokeStyle = '#ffffff'; fxCtx.lineWidth = 2.5;
         fxCtx.beginPath(); fxCtx.roundRect(-bw / 2, -bh / 2, bw, bh, 19); fxCtx.fill(); fxCtx.stroke();
         fxCtx.fillStyle = '#ffffff'; fxCtx.textAlign = 'center'; fxCtx.textBaseline = 'middle';
-        fxCtx.fillText(label, 0, 1);
-        fxCtx.restore();
+        fxCtx.fillText(label, 0, 1); fxCtx.restore();
       }
 
       if (state.dodgeType === 'roll' && dodgeA > 0.05) {
@@ -1220,8 +1297,8 @@
       }
 
       if (state.perfectDodgeFlash > 0.01) {
-        const a = state.perfectDodgeFlash, rad = fxCtx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.35, w * 0.5, h * 0.5, Math.max(w, h) * 0.65);
-        rad.addColorStop(0, 'rgba(0,230,255,0)'); rad.addColorStop(1, `rgba(0,220,255,${0.42 * a})`);
+        const a = state.perfectDodgeFlash, rad = fxCtx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.30, w * 0.5, h * 0.5, Math.max(w, h) * 0.65);
+        rad.addColorStop(0, 'rgba(0,230,255,0)'); rad.addColorStop(1, `rgba(0,220,255,${0.48 * a})`);
         fxCtx.fillStyle = rad; fxCtx.fillRect(0, 0, w, h);
       }
       if (state.impactFlash > 0.01) {
@@ -1240,8 +1317,8 @@
         }
       }
       if (state.damageFlash > 0.01) {
-        const a = state.damageFlash, grad = fxCtx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.25, w * 0.5, h * 0.5, Math.max(w, h) * 0.68);
-        grad.addColorStop(0, 'rgba(220,20,30,0)'); grad.addColorStop(1, `rgba(220,20,30,${0.65 * a})`);
+        const a = state.damageFlash, grad = fxCtx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.22, w * 0.5, h * 0.5, Math.max(w, h) * 0.68);
+        grad.addColorStop(0, 'rgba(220,20,30,0)'); grad.addColorStop(1, `rgba(220,20,30,${0.72 * a})`);
         fxCtx.fillStyle = grad; fxCtx.fillRect(0, 0, w, h);
       }
       if (state.impactRing > 0) {
@@ -1257,7 +1334,7 @@
     }
 
     // =========================================================================
-    // 9. GAMEPLAY LOGIC
+    // 10. GAMEPLAY LOGIC (EXPLOSIVE SNAP, FEINTS, SLOW-MO DODGE, PAINFUL HITS)
     // =========================================================================
     function updateHud() {
       playerHpBar.style.width = `${Math.max(0, state.playerHp)}%`;
@@ -1267,7 +1344,7 @@
       oppHpText.textContent = state.mode === 'sparring' ? `${Math.max(0, state.oppHp)}` : '∞';
       streakText.textContent = `🔥 x${state.streak}`;
       scoreText.textContent = `${state.score}`;
-      lowHpVignette.style.opacity = (state.mode === 'sparring' && state.playerHp <= 35) || (state.mode === 'endless' && state.lives === 1) ? '1' : '0';
+      lowHpVignette.style.opacity = (state.mode === 'sparring' && state.playerHp <= 30) || (state.mode === 'endless' && state.lives === 1) ? '1' : '0';
     }
     function clearButtonHints() { actionButtons.forEach(b => b.classList.remove('hint-pulse-evade', 'hint-pulse-punch')); }
     function applyButtonHints() {
@@ -1305,7 +1382,8 @@
       Object.assign(state, {
         screen: 'playing', mode, focusIds, playerHp: 100, stamina: 100, oppHp: 100, lives: 3, roundRemaining: 60,
         score: 0, streak: 0, maxStreak: 0, attempts: 0, hits: 0, rtSamples: [],
-        dodgeType: null, punchType: null, lastScenarioId: null, phase: 'idle', phaseTimer: 0.45
+        dodgeType: null, punchType: null, lastScenarioId: null, phase: 'idle', phaseTimer: 0.45,
+        slowMoTimer: 0, blackoutTimer: 0
       });
       modeBadge.textContent = focusIds ? 'เจาะ 3 จุดอ่อน' : (mode === 'drill' ? 'ฝึกซ้อม' : (mode === 'sparring' ? 'ชกจริง 60 วิ' : 'ไร้ขีดจำกัด'));
       roundClock.classList.toggle('hidden', mode !== 'sparring');
@@ -1314,14 +1392,25 @@
       hudOverlay.classList.remove('hidden'); onScreenControls.classList.remove('hidden'); btnMenu.classList.remove('hidden');
       updateHud();
     }
-    function pickNextScenario() {
+    function pickNextScenario(forceRealAttack = false) {
       const basePool = state.focusIds ? SCENARIOS.filter(s => state.focusIds.includes(s.id)) : SCENARIOS;
-      const pool = basePool.filter(s => s.id !== state.lastScenarioId);
+      let pool = basePool.filter(s => s.id !== state.lastScenarioId);
+      if (forceRealAttack) pool = SCENARIOS.filter(s => s.type === 'attack' && s.id !== state.lastScenarioId);
       const sc = pickWeighted(pool.length ? pool : basePool);
-      Object.assign(state, { scenario: sc, lastScenarioId: sc.id, evadedCurrent: false, oppAttackProgress: 0, dodgeType: null, dodgeElapsed: 0, phase: 'telegraph', scenarioStartMs: performance.now() });
-      const sf = state.mode === 'drill' ? 1.0 : Math.max(0.60, 1.0 - state.streak * 0.032);
-      state.phaseDuration = (state.mode === 'drill' ? 3.8 : (sc.type === 'attack' ? 1.90 : 2.30)) * sf;
-      state.phaseTimer = state.phaseDuration;
+
+      // Feint chance (22%) on attacks in Sparring/Endless!
+      const isFeint = !forceRealAttack && state.mode !== 'drill' && sc.type === 'attack' && Math.random() < 0.22;
+      const tellScale = state.mode === 'drill' ? 2.4 : (state.mode === 'sparring' ? Math.max(0.75, 1.05 - state.streak * 0.025) : Math.max(0.60, 1.0 - state.streak * 0.035));
+      const tellDur = sc.type === 'attack' ? (0.62 * tellScale) : (state.mode === 'drill' ? 3.5 : 2.1 * tellScale);
+      const snapDur = 0.14; // Punch snap is ALWAYS 0.14s fast & terrifying!
+
+      Object.assign(state, {
+        scenario: sc, lastScenarioId: sc.id, evadedCurrent: false, isFeint, snapSoundPlayed: false,
+        attackElapsed: 0, tellDuration: tellDur, snapDuration: snapDur,
+        dodgeType: null, dodgeElapsed: 0, phase: 'telegraph', scenarioStartMs: performance.now(),
+        phaseDuration: sc.type === 'attack' ? (isFeint ? tellDur + 0.22 : tellDur + snapDur) : tellDur,
+        phaseTimer: sc.type === 'attack' ? (isFeint ? tellDur + 0.22 : tellDur + snapDur) : tellDur
+      });
 
       if (state.mode !== 'drill') {
         situationIcon.textContent = '👁';
@@ -1357,9 +1446,19 @@
         state.punchType = action; state.punchElapsed = 0; state.punchDuration = durs[action] || 0.34;
         SoundFX.playWhoosh(1.32);
       }
+
       const sc = state.scenario;
+      // If opponent threw a FEINT and player bit early -> punish with immediate real punch!
+      if (state.phase === 'telegraph' && state.isFeint && isEvade) {
+        spawnFloatingText('หมัดหลอก! ระวังหมัดตาม!', '#fb923c');
+        state.isFeint = false;
+        pickNextScenario(true);
+        return;
+      }
+
       if (state.phase === 'counter_window') {
         if (isEvade) return;
+        state.slowMoTimer = 0; // Snap out of slow-mo on counter impact!
         state.attempts++;
         if (sc.afterEvadeAccepts.includes(action)) handleCleanHit(sc, true);
         else handleBlockedOrWrong(sc, `หลบสวยแล้ว! ควรสวนด้วย ${sc.afterEvadeAccepts.map(a => ACTION_LABELS[a]).join(' / ')}`);
@@ -1376,12 +1475,17 @@
           const rt = Math.max(120, Math.round(performance.now() - state.scenarioStartMs));
           state.rtSamples.push(rt); rtBadge.textContent = `RT: ${rt} ms`;
           state.evadedCurrent = true; state.phase = 'counter_window';
-          state.phaseDuration = state.mode === 'drill' ? 2.2 : 1.35; state.phaseTimer = state.phaseDuration; state.oppAttackProgress = 1.0;
+          // Let the opponent's punch WHIZ PAST in dramatic Matrix slow-motion!
+          if (state.attackElapsed < state.tellDuration) state.attackElapsed = state.tellDuration;
+          if (!state.snapSoundPlayed) { SoundFX.playOppSnapExhale(); state.snapSoundPlayed = true; }
+          SoundFX.playSlowMoWhoosh();
+          state.slowMoTimer = 0.50;
+          state.phaseDuration = state.mode === 'drill' ? 2.2 : 1.35; state.phaseTimer = state.phaseDuration;
           state.perfectDodgeFlash = 1.0;
-          state.stamina = Math.min(100, state.stamina + 18);
+          state.stamina = Math.min(100, state.stamina + 20);
           updateHud();
-          spawnFloatingText(action === 'roll' ? `มุดพ้น! (${rt} ms) สวน 2x!` : `สลิปพ้น! (${rt} ms) สวน 2x!`, '#22d3ee');
-          situationIcon.textContent = '⚡'; situationTitle.textContent = 'หลบพ้นเต็มๆ! ช่องว่างเปิดแล้ว!'; situationSub.textContent = 'ออกหมัดสวนกลับตอนนี้ ดาเมจ 2 เท่า!';
+          spawnFloatingText(action === 'roll' ? `SLOW-MO ROLL! สวน 2x!` : `PERFECT SLIP! สวน 2x!`, '#22d3ee');
+          situationIcon.textContent = '⚡'; situationTitle.textContent = 'หลบเฉียดหน้า! ช่องว่างเปิดแล้ว!'; situationSub.textContent = 'ออกหมัดสวนกลับตอนนี้ ดาเมจ 2 เท่า!';
           applyButtonHints(); return;
         }
         if (sc.directCounter && sc.directCounter.includes(action)) { state.attempts++; handleCleanHit(sc, true); return; }
@@ -1401,11 +1505,11 @@
       SoundFX.playHit(true);
       state.isHeavyImpact = isCounter || !isPartial;
       state.hitStopTimer = isCounter ? 0.08 : 0.055;
-      state.shakeIntensity = isCounter ? 0.048 : 0.028;
+      state.shakeIntensity = isCounter ? 0.052 : 0.030;
       state.impactFlash = isCounter ? 1.0 : 0.72;
-      state._recoilZ = -0.045;
+      state._recoilZ = -0.05;
       state.impactRing = 1.0; state.oppHurt = 1.0; state.oppHurtDir = Math.random() < 0.5 ? -1 : 1; state.dodgeType = null;
-      spawnParticles(fxCanvas.clientWidth / 2, fxCanvas.clientHeight * 0.42, isCounter ? '#fbbf24' : '#22d3ee', isCounter ? 28 : 18);
+      spawnParticles(fxCanvas.clientWidth / 2, fxCanvas.clientHeight * 0.42, isCounter ? '#fbbf24' : '#22d3ee', isCounter ? 30 : 18);
       spawnFloatingText(isCounter ? `COUNTER 2x! +${pts}` : (isPartial ? `GOOD HIT! +${pts}` : `GUARD BROKEN! +${pts}`), isCounter ? '#fbbf24' : '#34d399');
       showWhy(sc, true, `✅ ${sc.title} (${sc.emiNote})`);
       clearButtonHints(); updateHud();
@@ -1414,7 +1518,7 @@
     }
     function handleBlockedOrWrong(sc, customTitle) {
       recordResult(sc.id, false, 0);
-      SoundFX.playBlock(); state.streak = 0; state.shakeIntensity = 0.022; state.dodgeType = null;
+      SoundFX.playBlock(); state.streak = 0; state.shakeIntensity = 0.024; state.dodgeType = null;
       if (state.mode === 'sparring') state.playerHp = Math.max(0, state.playerHp - 10);
       if (state.mode === 'endless') state.lives = Math.max(0, state.lives - 1);
       spawnFloatingText('ติดการ์ด / ผิดจังหวะ!', '#fb7185');
@@ -1425,21 +1529,28 @@
     }
     function handlePlayerHit(sc) {
       recordResult(sc.id, false, 0);
-      SoundFX.playHit(true); state.streak = 0; state.hitStopTimer = 0.065; state.shakeIntensity = 0.055; state.damageFlash = 1.0;
-      state._recoilZ = 0.10; state._recoilRoll = (Math.random() > 0.5 ? 1 : -1) * 0.16; state._recoilPitch = 0.08; state.dodgeType = null;
+      SoundFX.playPlayerGotHit(); // Heavy thud + muffled lowpass + 3000Hz tinnitus!
+      state.streak = 0; state.hitStopTimer = 0.075; state.shakeIntensity = 0.072;
+      state.damageFlash = 1.0; state.blackoutTimer = 0.42; state._fov = 48; // Tunnel-vision FOV shock!
+      // Directional head snap matching punch trajectory!
+      if (sc.hitDir === 'hook_left') { state._recoilRoll = -0.28; state._recoilZ = 0.06; state._recoilPitch = 0.05; }
+      else if (sc.hitDir === 'hook_right') { state._recoilRoll = 0.28; state._recoilZ = 0.06; state._recoilPitch = 0.05; }
+      else { state._recoilZ = 0.14; state._recoilPitch = 0.14; state._recoilRoll = (Math.random() > 0.5 ? 1 : -1) * 0.12; }
+      state.dodgeType = null;
       if (state.mode === 'sparring') state.playerHp = Math.max(0, state.playerHp - 20);
       if (state.mode === 'endless') state.lives = Math.max(0, state.lives - 1);
-      spawnFloatingText('โดนสวนเต็มหน้า!', '#f43f5e');
+      spawnFloatingText('โดนเต็มกราม!', '#f43f5e');
       showWhy(sc, false, `❌ โดน ${sc.title}!`);
       clearButtonHints(); updateHud();
       if ((state.mode === 'sparring' && state.playerHp <= 0) || (state.mode === 'endless' && state.lives <= 0)) { setTimeout(() => endGame(false, 'จบยก — โดนน็อก!'), 500); state.phase = 'resolve'; state.phaseTimer = 99; return; }
       state.phase = 'resolve'; state.phaseDuration = state.mode === 'drill' ? 1.95 : 1.1; state.phaseTimer = state.phaseDuration;
     }
     function endGame(won, titleText) {
-      state.screen = 'gameover'; SoundFX.playBell(); onScreenControls.classList.add('hidden'); resultOverlay.classList.remove('hidden');
+      state.screen = 'gameover'; state.slowMoTimer = 0; glCanvas.style.filter = 'none';
+      SoundFX.playBell(); onScreenControls.classList.add('hidden'); resultOverlay.classList.remove('hidden');
       document.getElementById('resultBadge').textContent = won ? '🏆' : '🥊';
       document.getElementById('resultTitle').textContent = titleText || (won ? 'VICTORY!' : 'จบยก!');
-      document.getElementById('resultSub').textContent = won ? 'อ่านไหล่-สะโพก มุดหลบ และสวนหมัดได้เฉียบคมมาก!' : 'ดู 3 ท่าที่ยังอ่อนด้านล่าง แล้วกดฝึกเจาะจงเพื่ออัปสกิลได้เลย';
+      document.getElementById('resultSub').textContent = won ? 'อ่านไหล่-สะโพก หลบหมัดสโลว์โมชัน และสวนได้เฉียบคมมาก!' : 'ดู 3 ท่าที่ยังอ่อนด้านล่าง แล้วกดฝึกเจาะจงเพื่ออัปสกิลได้เลย';
       document.getElementById('resScore').textContent = state.score;
       document.getElementById('resStreak').textContent = `x${state.maxStreak}`;
       const avg = state.rtSamples.length ? Math.round(state.rtSamples.reduce((a, b) => a + b, 0) / state.rtSamples.length) : 0;
@@ -1459,13 +1570,13 @@
       renderCodex();
     }
     function returnToMenu() {
-      Object.assign(state, { screen: 'title', scenario: null, dodgeType: null, punchType: null, focusIds: null });
-      lowHpVignette.style.opacity = '0';
+      Object.assign(state, { screen: 'title', scenario: null, dodgeType: null, punchType: null, focusIds: null, slowMoTimer: 0 });
+      lowHpVignette.style.opacity = '0'; glCanvas.style.filter = 'none';
       titleOverlay.classList.remove('hidden'); hudOverlay.classList.add('hidden'); onScreenControls.classList.add('hidden'); resultOverlay.classList.add('hidden'); btnMenu.classList.add('hidden'); clearButtonHints();
     }
 
     // =========================================================================
-    // 10. MAIN 60FPS LOOP & RESIZE
+    // 11. MAIN 60FPS LOOP (EXPLOSIVE SNAP + GLOVE STRETCH + EYE-LOCK TRACKING)
     // =========================================================================
     function handleResize() {
       const w = arenaWrap.clientWidth || window.innerWidth, h = arenaWrap.clientHeight || (window.innerHeight - 48);
@@ -1498,6 +1609,8 @@
         b.piv.rotation.x = Math.cos(state.time * 0.65 + b.phase) * 0.015;
       }
 
+      let atkCurve = { wind: 0, hipTurn: 0, ext: 0, stepIn: 0, inSnap: false, passed: false };
+
       if (state.screen === 'playing') {
         if (state.mode === 'sparring') {
           state.roundRemaining = Math.max(0, state.roundRemaining - simDt);
@@ -1510,10 +1623,29 @@
         state.phaseTimer -= simDt;
         if (state.phase === 'telegraph' && state.scenario) {
           const pct = Math.max(0, Math.min(1, state.phaseTimer / state.phaseDuration));
-          timerBar.style.width = (pct * 100) + '%'; timerBar.className = pct < 0.35 ? 'h-full bg-rose-500 transition-none' : 'h-full bg-amber-400 transition-none';
-          if (state.scenario.type === 'attack') state.oppAttackProgress = Math.min(1, 1 - pct);
-          if (state.phaseTimer <= 0) { state.attempts++; if (state.scenario.type === 'attack') handlePlayerHit(state.scenario); else handleBlockedOrWrong(state.scenario, `❌ ช้าไปนิด! (${state.scenario.title})`); }
+          timerBar.style.width = (pct * 100) + '%'; timerBar.className = pct < 0.30 ? 'h-full bg-rose-500 transition-none' : 'h-full bg-amber-400 transition-none';
+          if (state.scenario.type === 'attack') {
+            state.attackElapsed += simDt;
+            atkCurve = computeAttackCurve(state.attackElapsed, state.tellDuration, state.snapDuration, state.isFeint);
+            if (atkCurve.inSnap && !state.snapSoundPlayed && !state.isFeint) {
+              SoundFX.playOppSnapExhale(); state.snapSoundPlayed = true;
+            }
+          }
+          if (state.phaseTimer <= 0) {
+            if (state.isFeint) {
+              // Feint completed safely -> immediately chain next attack!
+              spawnFloatingText('อ่านหมัดหลอกออก!', '#38bdf8');
+              pickNextScenario(true);
+            } else {
+              state.attempts++;
+              if (state.scenario.type === 'attack') handlePlayerHit(state.scenario);
+              else handleBlockedOrWrong(state.scenario, `❌ ช้าไปนิด! (${state.scenario.title})`);
+            }
+          }
         } else if (state.phase === 'counter_window') {
+          // Punch continues flying PAST player in slow-motion!
+          state.attackElapsed += simDt;
+          atkCurve = computeAttackCurve(state.attackElapsed, state.tellDuration, state.snapDuration, false);
           const pct = Math.max(0, Math.min(1, state.phaseTimer / state.phaseDuration));
           timerBar.style.width = (pct * 100) + '%'; timerBar.className = 'h-full bg-cyan-400 transition-none';
           if (state.phaseTimer <= 0) { spawnFloatingText('หลบพ้น (แต่สวนไม่ทัน)', '#94a3b8'); state.dodgeType = null; clearButtonHints(); state.phase = 'resolve'; state.phaseTimer = 0.65; }
@@ -1524,13 +1656,24 @@
       }
 
       const scId = state.screen === 'title' ? 'title_philly' : (state.scenario ? state.scenario.id : 'idle');
-      const tp = getTargetPose3D(scId, state.oppAttackProgress), lk = Math.min(1, simDt * 14);
+      const tp = getTargetPose3D(scId, atkCurve);
+      // Fast snap tracking during explosive punch, smooth during stance changes
+      const lk = Math.min(1, simDt * (atkCurve.inSnap ? 34 : 15));
       for (const k in currentPose) currentPose[k] += (tp[k] - currentPose[k]) * lk;
 
+      // Living boxing footwork bounce!
+      const bounceY = Math.abs(Math.sin(state.time * 4.4)) * 0.026;
       opp.root.position.set(currentPose.rootX + state.oppHurt * state.oppHurtDir * 0.08, 0, currentPose.rootZ - state.oppHurt * 0.10);
-      opp.hips.position.y = 0.96 + currentPose.crouchY + Math.sin(state.time * 3.4) * 0.015;
-      opp.torso.rotation.set(currentPose.torsoPitch - state.oppHurt * 0.22, currentPose.torsoYaw, 0);
-      opp.head.rotation.set(-state.oppHurt * 0.32, -currentPose.torsoYaw * 0.72 + state.oppHurt * state.oppHurtDir * 0.38, 0);
+      opp.hips.position.y = 0.96 + currentPose.crouchY + bounceY;
+      opp.torso.rotation.set(currentPose.torsoPitch - state.oppHurt * 0.24, currentPose.torsoYaw, 0);
+
+      // Menacing Eye-Lock: opponent's head tracks player's camera position!
+      const camDx = camera.position.x - opp.root.position.x;
+      const camDy = camera.position.y - 1.65;
+      const eyeYaw = Math.max(-0.45, Math.min(0.45, Math.atan2(camDx, 1.35) - currentPose.torsoYaw * 0.78));
+      const eyePitch = Math.max(-0.28, Math.min(0.28, -camDy * 0.45));
+      opp.head.rotation.set(eyePitch - state.oppHurt * 0.34, eyeYaw + state.oppHurt * state.oppHurtDir * 0.40, 0);
+
       opp.shLeftGroup.position.set(0.28, currentPose.shLY, currentPose.shLZ);
       opp.shRightGroup.position.set(-0.28, currentPose.shRY, 0.01);
 
@@ -1542,17 +1685,30 @@
       _poleL.set(0.65, currentPose.poleLY, -0.25);
       updateArmIK(opp.leftArm, _shL, _hL, _poleL); updateArmIK(opp.rightArm, _shR, _hR, _poleR);
 
-      const isTeleAttack = state.screen === 'playing' && state.phase === 'telegraph' && state.scenario && state.scenario.type === 'attack';
-      const showAssist = state.mode === 'drill' && state.hintsEnabled;
-      const ramp = isTeleAttack ? (showAssist ? (0.35 + state.oppAttackProgress * 0.85) : (state.oppAttackProgress * 0.40)) : 0;
+      // Velocity Squash & Stretch on attacking glove for explosive punch readability!
+      const isTeleAttack = state.screen === 'playing' && (state.phase === 'telegraph' || state.phase === 'counter_window') && state.scenario && state.scenario.type === 'attack';
       const leftAttacking = isTeleAttack && (scId === 'incoming_jab' || scId === 'incoming_hook' || scId === 'incoming_rush');
       const rightAttacking = isTeleAttack && (scId === 'incoming_cross' || scId === 'incoming_haymaker' || scId === 'incoming_rush');
+
+      const applyStretch = (glove, active) => {
+        const curExt = active ? atkCurve.ext : 0;
+        const vel = simDt > 0.0001 ? Math.abs(curExt - (glove.userData.prevExt || 0)) / simDt : 0;
+        glove.userData.prevExt = curExt;
+        const s = 1 + Math.min(0.65, vel * 0.065);
+        const inv = 1 / Math.sqrt(s);
+        glove.scale.set(inv, s, inv);
+      };
+      applyStretch(opp.leftArm.glove, leftAttacking);
+      applyStretch(opp.rightArm.glove, rightAttacking);
+
+      const showAssist = state.mode === 'drill' && state.hintsEnabled;
+      const ramp = isTeleAttack && state.phase === 'telegraph' ? (showAssist ? (0.35 + atkCurve.wind * 0.85) : (atkCurve.wind * 0.35)) : 0;
       opp.leftArm.glove.userData.leatherMat.emissive.setRGB(leftAttacking ? ramp * 0.2 : 0, leftAttacking ? ramp * 0.85 : 0, leftAttacking ? ramp : 0);
       opp.rightArm.glove.userData.leatherMat.emissive.setRGB(rightAttacking ? ramp : 0, rightAttacking ? ramp * 0.32 : 0, 0);
 
-      arcHookMesh.visible = showAssist && isTeleAttack && (scId === 'incoming_hook' || scId === 'incoming_haymaker');
-      arcJabMesh.visible = showAssist && isTeleAttack && scId === 'incoming_jab';
-      arcCrossMesh.visible = showAssist && isTeleAttack && scId === 'incoming_cross';
+      arcHookMesh.visible = showAssist && state.phase === 'telegraph' && (scId === 'incoming_hook' || scId === 'incoming_haymaker');
+      arcJabMesh.visible = showAssist && state.phase === 'telegraph' && scId === 'incoming_jab';
+      arcCrossMesh.visible = showAssist && state.phase === 'telegraph' && scId === 'incoming_cross';
       if (isTeleAttack) arcMat.opacity = 0.45 + 0.40 * Math.sin(state.fxTime * 16);
 
       const showWeak = state.screen === 'playing' && showAssist && state.phase === 'telegraph' && state.scenario && state.scenario.type === 'guard';
@@ -1564,12 +1720,11 @@
         opp.weakPad.lookAt(camera.position);
       }
 
-      opp.warnRing.visible = showAssist && isTeleAttack;
+      opp.warnRing.visible = showAssist && state.phase === 'telegraph' && isTeleAttack;
       if (opp.warnRing.visible) {
         const ps = 1 + 0.20 * Math.sin(state.fxTime * 16); opp.warnRing.scale.set(ps, ps, 1);
         opp.warnRing.position.copy((scId === 'incoming_jab' || scId === 'incoming_hook') ? _hL : _hR);
-        opp.warnRing.position.z += 0.14;
-        opp.warnRing.lookAt(camera.position);
+        opp.warnRing.position.z += 0.14; opp.warnRing.lookAt(camera.position);
       }
 
       for (let i = state.particles.length - 1; i >= 0; i--) { const p = state.particles[i]; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 380 * dt; p.life -= dt; if (p.life <= 0) state.particles.splice(i, 1); }
